@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【Lv43】61. 生得的行動（ミツバチの8の字ダンス＆太陽コンパス） - 高校生物</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', 'Zen Maru Gothic', sans-serif; touch-action: manipulation; }
+        .touch-btn { min-height: 44px; min-width: 44px; transition: all 0.18s ease; }
+        .touch-btn:active { transform: scale(0.97); }
+        canvas { display: block; width: 100%; height: 100%; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white/95 backdrop-blur sticky top-0 z-40 border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="bg-gradient-to-br from-amber-500 to-yellow-500 text-white p-2.5 rounded-xl shadow text-xl">🐝</div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
+                        <span class="bg-amber-600 text-white text-xs px-2.5 py-0.5 rounded-full">Lv43</span>
+                        61. 生得的行動（ミツバチの8の字ダンス）
+                    </h1>
+                    <p class="text-xs text-slate-500">屋外の太陽コンパス（1時間15°西へ）と巣板の鉛直上方の対応を同時体験</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full md:w-auto overflow-x-auto">
+                <a href="index.html" class="touch-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center whitespace-nowrap">🏠 ポータル</a>
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-1 md:flex-none">
+                    <button id="tab-btn-dance" onclick="switchTab('dance')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-amber-700 shadow-sm whitespace-nowrap">① 8の字ダンス実験</button>
+                    <button id="tab-btn-innate" onclick="switchTab('innate')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">② 生得的行動 vs 学習</button>
+                    <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">③ 演習問題(問1・2)</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 flex-1">
+        <!-- TAB 1: Dance Sim -->
+        <section id="view-dance" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-base">屋外マップ（左） ↔ 暗い巣箱の垂直巣板（右）</h2>
+                    <span id="dance-angle-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900">ダンス角: 鉛直上向きから右へ 30°</span>
+                </div>
+
+                <div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="beeCanvas"></canvas>
+                </div>
+
+                <!-- Ergonomic Controls -->
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span>☀️ 南中からの経過時間（1時間15°西へ）</span>
+                                <span id="time-lbl" class="text-amber-700">+0.0時間（南中）</span>
+                            </div>
+                            <input id="sun-time" type="range" min="0" max="4" step="0.5" value="0" oninput="updateBeeParams()" class="w-full h-3 bg-slate-200 rounded-lg accent-amber-500 cursor-pointer">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span>🌸 餌場の方向（真南を0°として西＋/東−）</span>
+                                <span id="food-lbl" class="text-rose-700">西へ 30°</span>
+                            </div>
+                            <input id="food-deg" type="range" min="-60" max="60" step="15" value="30" oninput="updateBeeParams()" class="w-full h-3 bg-slate-200 rounded-lg accent-rose-500 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <button onclick="setPresetBee(0, 30, 'vertical', true)" class="touch-btn px-2.5 py-2 rounded-xl bg-amber-600 text-white font-bold">📌 問1[1]: 南中(0h)・西30°</button>
+                        <button onclick="setPresetBee(2, 30, 'vertical', true)" class="touch-btn px-2.5 py-2 rounded-xl bg-indigo-600 text-white font-bold">📌 問1[2]: 2時間後・西30°</button>
+                        <button onclick="setPresetBee(0, 30, 'horizontal', true)" class="touch-btn px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold">🪵 水平板・晴れ</button>
+                        <button onclick="setPresetBee(0, 30, 'horizontal', false)" class="touch-btn px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold">☁️ 水平板・曇り</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-4 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">空間変換のルール</span>
+                        <h3 class="text-lg font-bold text-slate-800 mt-1">なぜ太陽が動いても迷わない？</h3>
+                    </div>
+                    <div id="bee-live-desc" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm text-slate-700 leading-relaxed space-y-2"></div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
+                    <strong>🔑 問1の必勝ルール：</strong><br>
+                    1. 太陽は1時間に <code>360° ÷ 24 = 15°</code> 東から西へ移動する。<br>
+                    2. 巣板の<strong>鉛直上向き ＝ 太陽の方向</strong>。<br>
+                    3. 太陽から見て右（時計回り・西側）に餌があれば、鉛直上方から右へ同じ角度で尻振り直進歩行！
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: Innate vs Learning -->
+        <section id="view-innate" class="hidden max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+                <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">生得的行動（生まれつき）</span>
+                <h3 class="text-lg font-bold text-slate-800">経験なしでも決まった刺激で起こる行動</h3>
+                <div class="space-y-2.5 text-sm">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <strong>🐦 ホシムクドリの渡り（太陽コンパス）</strong>
+                        <p class="text-xs text-slate-600 mt-1">体内時計と太陽の方向を組み合わせて、渡りの方角を定めています（生得的行動）。</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <strong>🐟 イトヨの雄の攻撃行動（かぎ刺激）</strong>
+                        <p class="text-xs text-slate-600 mt-1">精巧な魚の模型でもお腹が赤くなければ攻撃せず、不自然な形でも<strong>腹部が赤い模型</strong>なら激しく攻撃します。このような特定刺激を<strong>かぎ刺激</strong>と呼びます。</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <strong>🦉 メンフクロウの音源定位</strong>
+                        <p class="text-xs text-slate-600 mt-1">左右の耳に届く音のわずかな<strong>時間差と強度差</strong>を分析して、暗闇でも獲物の位置を正確に特定します。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-rose-200 space-y-3">
+                <span class="bg-rose-100 text-rose-800 text-xs font-bold px-3 py-1 rounded-full">学習（経験による行動変化）</span>
+                <h3 class="text-lg font-bold text-slate-800">問2④が誤りである理由：「慣れ」は学習！</h3>
+                <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-900 space-y-2">
+                    <p><strong>🐌 アメフラシの「慣れ」：</strong><br>
+                    水管に触れるとえらを引っ込めるが、<strong>無害な刺激を繰り返し受けると引っ込めなくなる</strong>現象。</p>
+                    <p class="text-xs leading-relaxed">
+                        問題文④に書かれている現象の説明そのものは正しいですが、<strong>「慣れ」は生得的行動ではなく「学習」の一種</strong>（経験によって行動が変化すること）であるため、問2では④が誤りの選択肢になります！
+                    </p>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-900">
+                    💡 次の <strong>Lv44（問題62）</strong> では、同じアメフラシの「鋭敏化（感作）」というもう一つの学習の神経メカニズムを詳しく実験します！
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: Quiz -->
+        <section id="view-quiz" class="hidden max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-5">
+                <span class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">問題 61</span>
+
+                <div class="space-y-3">
+                    <h3 class="font-bold text-slate-800">問1　餌場が巣箱から見て真南から西へ30°の方向にあるとき、以下の[1][2]の尻振り直進歩行の向きを選べ。</h3>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-sm space-y-3">
+                        <div>
+                            <div class="font-bold mb-1.5">[1] 太陽の南中時に巣箱へもどったハチ：</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <button onclick="ans61(1,1)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">① 鉛直上向きから左へ30°</button>
+                                <button onclick="ans61(1,2)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">② 鉛直下向きから左へ30°</button>
+                                <button onclick="ans61(1,3)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">③ 鉛直上向きから右へ30°</button>
+                                <button onclick="ans61(1,4)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">④ 鉛直下向きから右へ30°</button>
+                                <button onclick="ans61(1,5)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">⑤ 鉛直上向き</button>
+                                <button onclick="ans61(1,6)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">⑥ 鉛直下向き</button>
+                            </div>
+                            <div id="q61-1-fb" class="hidden mt-2 p-3 rounded-xl text-xs"></div>
+                        </div>
+
+                        <div class="border-t border-slate-200 pt-3">
+                            <div class="font-bold mb-1.5">[2] 太陽の南中時から2時間後に巣箱へもどったハチ：</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <button onclick="ans61(2,1)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">① 鉛直上向きから左へ30°</button>
+                                <button onclick="ans61(2,2)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">② 鉛直下向きから左へ30°</button>
+                                <button onclick="ans61(2,3)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">③ 鉛直上向きから右へ30°</button>
+                                <button onclick="ans61(2,4)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">④ 鉛直下向きから右へ30°</button>
+                                <button onclick="ans61(2,5)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">⑤ 鉛直上向き</button>
+                                <button onclick="ans61(2,6)" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 text-xs font-bold">⑥ 鉛直下向き</button>
+                            </div>
+                            <div id="q61-2-fb" class="hidden mt-2 p-3 rounded-xl text-xs"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4 space-y-2">
+                    <h3 class="font-bold text-slate-800">問2　生得的行動に関する記述として<u>誤っているもの</u>を一つ選べ。</h3>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="ans61(3,1)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-amber-400 text-sm">① ホシムクドリは太陽の方向を利用して渡りの方向を定めている。</button>
+                        <button onclick="ans61(3,2)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-amber-400 text-sm">② イトヨの雄は腹部の赤色を目印にして攻撃行動を行う。このように特定の行動を引き起こさせる刺激をかぎ刺激という。</button>
+                        <button onclick="ans61(3,3)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-amber-400 text-sm">③ メンフクロウは両耳で受容する音の時間差と強度差を分析して獲物の位置を特定している。</button>
+                        <button onclick="ans61(3,4)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-amber-400 text-sm">④ アメフラシの水管に触れるとえらを引っ込めるが，繰り返し行うと引っ込めなくなる。このような現象を慣れという。</button>
+                    </div>
+                    <div id="q61-3-fb" class="hidden mt-2 p-3 rounded-xl text-xs"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-6 py-5 bg-slate-900 text-slate-400 text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <a href="index.html" class="touch-btn inline-flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg">🏠 ポータルへ戻る</a>
+            <p>高校生物 進学補習シミュレーター（Lv43：61. 生得的行動）</p>
+        </div>
+    </footer>
+
+    <script>
+        let sunHours = 0;
+        let foodDeg = 30; // + = West of South, - = East of South
+        let combMode = 'vertical'; // 'vertical' | 'horizontal'
+        let skyClear = true;
+        let animT = 0;
+
+        function switchTab(tab) {
+            ['dance', 'innate', 'quiz'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-btn-' + t);
+                btn.className = t === tab
+                    ? 'touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-amber-700 shadow-sm whitespace-nowrap'
+                    : 'touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap';
+            });
+        }
+
+        function setPresetBee(hrs, fdeg, mode, clear) {
+            sunHours = hrs; foodDeg = fdeg; combMode = mode; skyClear = clear;
+            document.getElementById('sun-time').value = hrs;
+            document.getElementById('food-deg').value = fdeg;
+            updateBeeParams();
+        }
+
+        function updateBeeParams() {
+            sunHours = Number(document.getElementById('sun-time').value);
+            foodDeg = Number(document.getElementById('food-deg').value);
+            const sunDeg = sunHours * 15;
+            const relDeg = foodDeg - sunDeg; // clockwise angle from Sun
+
+            document.getElementById('time-lbl').textContent = `+${sunHours.toFixed(1)}時間 (太陽: 西へ${sunDeg}°)`;
+            document.getElementById('food-lbl').textContent = foodDeg === 0 ? '真南 0°' : foodDeg > 0 ? `西へ ${foodDeg}°` : `東へ ${-foodDeg}°`;
+
+            let angleStr = '';
+            if (combMode === 'vertical') {
+                if (relDeg === 0) angleStr = '鉛直上向き (0°)';
+                else if (relDeg > 0) angleStr = `鉛直上向きから右へ ${relDeg}°`;
+                else angleStr = `鉛直上向きから左へ ${-relDeg}°`;
+                document.getElementById('dance-angle-pill').textContent = '垂直巣板: ' + angleStr;
+                document.getElementById('bee-live-desc').innerHTML = `
+                    <div><strong>太陽の位置：</strong> 真南から西へ <strong>${sunDeg}°</strong></div>
+                    <div><strong>餌場の位置：</strong> 真南から${foodDeg === 0 ? '真南' : foodDeg > 0 ? '西へ' + foodDeg + '°' : '東へ' + (-foodDeg) + '°'}</div>
+                    <div><strong>太陽と餌場のなす角：</strong> 太陽方向から見て <strong>${relDeg === 0 ? '0°（同じ向き!）' : relDeg > 0 ? '右（時計回り）へ ' + relDeg + '°' : '左（反時計回り）へ ' + (-relDeg) + '°'}</strong></div>
+                    <div class="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 font-bold">
+                        🐝 暗い巣箱の垂直巣板では、鉛直上向きを太陽方向とみなして「${angleStr}」に尻振り直進歩行します！
+                    </div>
+                `;
+            } else if (skyClear) {
+                document.getElementById('dance-angle-pill').textContent = '水平板(晴): 餌場の方向を直接指す';
+                document.getElementById('bee-live-desc').innerHTML = `
+                    <div><strong>屋外の水平板・晴れ：</strong></div>
+                    <p>太陽を直接見られるため、重力の向きは使わず、尻振り直進歩行の向きは<strong>そのまま餌場の方角</strong>に向かいます。</p>
+                `;
+            } else {
+                document.getElementById('dance-angle-pill').textContent = '水平板(曇): 方角定まらず不規則!';
+                document.getElementById('bee-live-desc').innerHTML = `
+                    <div><strong>屋外の水平板・曇り空：</strong></div>
+                    <p class="text-rose-700 font-bold">太陽も見えず、重力の基準（垂直面）も使えないため、尻振り直進歩行の方角は一定せず不規則になります！</p>
+                `;
+            }
+        }
+
+        /* --- Canvas Drawing --- */
+        const canvas = document.getElementById('beeCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function drawBeeScene() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const tw = Math.floor(rect.width * dpr), th = Math.floor(rect.height * dpr);
+            if (tw > 0 && th > 0 && (canvas.width !== tw || canvas.height !== th)) { canvas.width = tw; canvas.height = th; }
+            const cw = canvas.width / dpr, ch = canvas.height / dpr;
+            if (!cw || !ch) { requestAnimationFrame(drawBeeScene); return; }
+
+            animT += 0.035;
+            ctx.save(); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, cw, ch);
+
+            const midX = cw * 0.5;
+            ctx.strokeStyle = 'rgba(148,163,184,0.25)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(midX, 12); ctx.lineTo(midX, ch - 12); ctx.stroke();
+
+            // --- LEFT: Outdoor Map (Hive at top-center, South = Down, West = Right!) ---
+            // Note: facing South means East is to the LEFT, West is to the RIGHT (matching exam diagram!)
+            const hx = midX * 0.5, hy = 64;
+            ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('① 屋外フィールド（上空マップ）', hx, 22);
+
+            // Compass labels matching textbook figure (South down, East left, West right)
+            ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px sans-serif';
+            ctx.fillText('東', hx - 105, hy + 72);
+            ctx.fillText('西', hx + 105, hy + 72);
+            ctx.fillText('南（基準）', hx, ch - 16);
+
+            // Dashed South reference line
+            const R = Math.min(midX * 0.38, ch - 105);
+            ctx.strokeStyle = 'rgba(148,163,184,0.4)'; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx, hy + R + 10); ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Sun position (starts South at 0h, moves West = right by 15°/hr)
+            const sunDeg = sunHours * 15;
+            const sunRad = (sunDeg * Math.PI) / 180;
+            const sx = hx + Math.sin(sunRad) * (R + 8);
+            const sy = hy + Math.cos(sunRad) * (R + 8);
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(sx, sy); ctx.stroke();
+            if (skyClear) {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath(); ctx.arc(sx, sy, 13, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px sans-serif';
+                ctx.fillText('☀', sx, sy + 4);
+                ctx.fillStyle = '#fde047'; ctx.fillText('太陽', sx, sy + 24);
+            } else {
+                ctx.fillStyle = '#64748b';
+                ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#e2e8f0'; ctx.font = '10px sans-serif';
+                ctx.fillText('☁曇り', sx, sy + 4);
+            }
+
+            // Food source vector
+            const foodRad = (foodDeg * Math.PI) / 180;
+            const fx = hx + Math.sin(foodRad) * (R * 0.78);
+            const fy = hy + Math.cos(foodRad) * (R * 0.78);
+            ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(fx, fy); ctx.stroke();
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.arc(fx, fy, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffe4e6'; ctx.font = 'bold 10px sans-serif';
+            ctx.fillText('🌸餌場', fx, fy + 22);
+
+            // Hive box
+            ctx.fillStyle = '#d97706'; ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(hx - 20, hy - 14, 40, 24, 6); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fffbeb'; ctx.font = 'bold 10px sans-serif';
+            ctx.fillText('巣箱', hx, hy + 2);
+
+            // --- RIGHT: Comb inside Hive ---
+            const cx = midX + (cw - midX) * 0.5, cy = ch * 0.56;
+            ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(combMode === 'vertical' ? '② 暗い巣箱の垂直巣板' : '② 屋外の水平板', cx, 22);
+
+            // Comb frame
+            ctx.fillStyle = 'rgba(217, 119, 6, 0.16)';
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(cx - 105, cy - 95, 210, 190, 14); ctx.fill(); ctx.stroke();
+
+            if (combMode === 'vertical') {
+                ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px sans-serif';
+                ctx.fillText('↑ 鉛直上方（＝太陽の向き）', cx, cy - 103);
+                ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif';
+                ctx.fillText('↓ 重力の向き', cx, cy + 112);
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)'; ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(cx, cy - 82); ctx.lineTo(cx, cy + 82); ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Dance angle on canvas (0 = UP, + = clockwise/right)
+            let danceRad = 0;
+            if (combMode === 'vertical') {
+                danceRad = ((foodDeg - sunDeg) * Math.PI) / 180;
+            } else if (skyClear) {
+                danceRad = ((foodDeg) * Math.PI) / 180;
+            } else {
+                danceRad = animT * 1.4 + Math.sin(animT * 2.3) * 1.5;
+            }
+
+            // Draw Figure-8 path rotated by danceRad
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(danceRad);
+
+            // Left loop & Right loop
+            ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(-28, 0, 28, 48, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(28, 0, 28, 48, 0, 0, Math.PI * 2); ctx.stroke();
+
+            // Waggle straight line UPWARD (towards -Y in rotated frame)
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(0, 38); ctx.lineTo(0, -38); ctx.stroke();
+            // Arrow head
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath(); ctx.moveTo(0, -48); ctx.lineTo(-7, -34); ctx.lineTo(7, -34); ctx.fill();
+
+            // Animated dancing bee along figure-8
+            const phase = (animT * 0.7) % 2; // 0..1 left loop, 1..2 right loop
+            let bx = 0, by = 0, wobble = 0;
+            if (phase < 0.45) {
+                // Waggle run UP (-Y)
+                const p = phase / 0.45;
+                by = 36 - p * 72;
+                wobble = Math.sin(animT * 25) * 4;
+            } else if (phase < 1.0) {
+                // Return via left semicircle
+                const p = (phase - 0.45) / 0.55;
+                const ang = -Math.PI / 2 - p * Math.PI;
+                bx = -26 + Math.cos(ang) * 26;
+                by = Math.sin(ang) * 36;
+            } else if (phase < 1.45) {
+                // Waggle run UP (-Y)
+                const p = (phase - 1.0) / 0.45;
+                by = 36 - p * 72;
+                wobble = Math.sin(animT * 25) * 4;
+            } else {
+                // Return via right semicircle
+                const p = (phase - 1.45) / 0.55;
+                const ang = -Math.PI / 2 + p * Math.PI;
+                bx = 26 + Math.cos(ang) * 26;
+                by = Math.sin(ang) * 36;
+            }
+
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath(); ctx.ellipse(bx + wobble, by, 7, 11, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(bx + wobble - 5, by - 2, 10, 3);
+            ctx.fillRect(bx + wobble - 5, by + 3, 10, 3);
+
+            ctx.restore();
+            ctx.restore();
+            requestAnimationFrame(drawBeeScene);
+        }
+
+        function ans61(q, c) {
+            const fb = document.getElementById(`q61-${q}-fb`);
+            fb.classList.remove('hidden');
+            const correct = q === 1 ? 3 : q === 2 ? 5 : 4;
+            const ok = c === correct;
+            fb.className = ok
+                ? 'mt-2 p-3 rounded-xl text-xs bg-emerald-50 border border-emerald-200 text-emerald-900'
+                : 'mt-2 p-3 rounded-xl text-xs bg-rose-50 border border-rose-200 text-rose-900';
+            if (q === 1) fb.innerHTML = `<strong>${ok ? '⭕ 正解！③' : '❌ 不正解'}</strong> 南中太陽(真南)から右(西)へ30°の餌場なので、鉛直上方から右へ30°の向きに尻振り直進歩行します。`;
+            if (q === 2) fb.innerHTML = `<strong>${ok ? '⭕ 正解！⑤' : '❌ 不正解'}</strong> 2時間で太陽は15°×2＝30°西へ動き、ちょうど餌場と重なるため「鉛直上向き」になります！`;
+            if (q === 3) fb.innerHTML = `<strong>${ok ? '⭕ 正解（誤り選択）！④' : '❌ 不正解'}</strong> アメフラシの「慣れ」は記述自体が正しくても、生得的行動ではなく「学習」の一種です。`;
+        }
+
+        updateBeeParams();
+        requestAnimationFrame(drawBeeScene);
+    </script>
+</body>
+</html>

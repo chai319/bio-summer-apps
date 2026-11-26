@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【Lv42】60. 神経と筋収縮（全か無かの法則と強縮） - 高校生物シミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', 'Zen Maru Gothic', sans-serif; touch-action: manipulation; }
+        .touch-btn { min-height: 44px; min-width: 44px; transition: all 0.18s ease; }
+        .touch-btn:active { transform: scale(0.97); }
+        canvas { display: block; width: 100%; height: 100%; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white/95 backdrop-blur sticky top-0 z-40 border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="bg-gradient-to-br from-violet-600 to-indigo-500 text-white p-2.5 rounded-xl shadow text-xl">⚡</div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
+                        <span class="bg-violet-600 text-white text-xs px-2.5 py-0.5 rounded-full">Lv42</span>
+                        60. 神経と筋収縮（図1・図2ラボ）
+                    </h1>
+                    <p class="text-xs text-slate-500">刺激の強さと動員筋繊維数（図1）・単収縮と強縮（図2）を波形比較</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full md:w-auto overflow-x-auto">
+                <a href="index.html" class="touch-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center whitespace-nowrap">🏠 ポータル</a>
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-1 md:flex-none">
+                    <button id="tab-btn-strength" onclick="switchTab('strength')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-violet-700 shadow-sm whitespace-nowrap">① 図1: 刺激の強さ</button>
+                    <button id="tab-btn-freq" onclick="switchTab('freq')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">② 図2: 単収縮と強縮</button>
+                    <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">③ 演習問題(問1・2)</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 flex-1">
+        <!-- TAB 1: 図1 刺激の強さと筋繊維の動員 -->
+        <section id="view-strength" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-base">図1：なぜ刺激を強くすると筋肉全体の収縮が強くなる？</h2>
+                    <span id="recruit-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-violet-100 text-violet-800">反応筋繊維: 0 / 8本</span>
+                </div>
+
+                <div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="strengthCanvas"></canvas>
+                </div>
+
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span>電気刺激の強さ: <span id="stim-v-label" class="text-violet-700 text-sm">0.0 V</span></span>
+                        <span class="text-slate-500">各筋繊維は 0% か 100%（全か無か）で反応</span>
+                    </div>
+                    <input id="stim-slider" type="range" min="0" max="10" step="0.5" value="0" oninput="onStimStrength(this.value)" class="w-full h-3 bg-slate-200 rounded-lg accent-violet-600 cursor-pointer">
+                    <div class="grid grid-cols-4 gap-2 text-xs">
+                        <button onclick="setStimPreset(1.0)" class="touch-btn bg-white border border-slate-200 rounded-lg font-bold">1.0V(閾値未満)</button>
+                        <button onclick="setStimPreset(3.0)" class="touch-btn bg-white border border-slate-200 rounded-lg font-bold">3.0V(一部興奮)</button>
+                        <button onclick="setStimPreset(6.5)" class="touch-btn bg-white border border-slate-200 rounded-lg font-bold">6.5V(大部分)</button>
+                        <button onclick="setStimPreset(9.0)" class="touch-btn bg-violet-600 text-white rounded-lg font-bold">9.0V(全8本最大)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700">問1の核心</span>
+                        <h3 class="text-lg font-bold text-slate-800 mt-1">1本 vs 束全体 のルールが違う！</h3>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm space-y-2">
+                        <p><strong>① 筋繊維1本・神経繊維1本：</strong> 閾値以上ならいつも同じ大きさの活動電位・収縮（<strong>全か無かの法則</strong>）。</p>
+                        <p><strong>② 筋肉全体（束）：</strong> 閾値が少しずつ異なる多数の筋繊維が集まっている！刺激が強いほど<strong>興奮する筋繊維の「数」が増える</strong>ため、全体の収縮が強くなり、すべて反応すると一定になる。</p>
+                    </div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+                    <strong>❌ 問1③の罠に注意：</strong>「神経繊維の活動電位が大きくなる」は誤り！1本の活動電位の高さはいつも一定です。
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: 図2 刺激頻度 (単収縮 vs 不完全強縮 vs 完全強縮) -->
+        <section id="view-freq" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-base">図2：単収縮（1回/秒）と強縮（30回/秒）を並べて比較</h2>
+                    <span id="freq-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">1回/秒：単収縮</span>
+                </div>
+
+                <div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="freqCanvas"></canvas>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button onclick="setFreq(1)" id="freq-1" class="freq-btn touch-btn p-2.5 rounded-xl border-2 border-violet-600 bg-violet-50 text-violet-900 font-bold text-xs">1回/秒<br>（単収縮 A）</button>
+                    <button onclick="setFreq(10)" id="freq-10" class="freq-btn touch-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs">10回/秒<br>（不完全強縮）</button>
+                    <button onclick="setFreq(30)" id="freq-30" class="freq-btn touch-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs">30回/秒<br>（完全強縮 B）</button>
+                    <button onclick="toggleSound()" id="sound-btn" class="touch-btn p-2.5 rounded-xl border-2 border-slate-200 bg-slate-100 text-slate-700 font-bold text-xs">🔇 クリック音: OFF</button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-4 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700">問2③の罠を暴く!</span>
+                        <h3 class="text-lg font-bold text-slate-800 mt-1">活動電位 vs 筋収縮 の時間差</h3>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm space-y-2 leading-relaxed">
+                        <p>グラフ上段（シアン）の<strong>活動電位</strong>を見てください！30回/秒にしても、1発1発のスパイク幅（持続時間約2ms）は<strong>一切長くなっていません</strong>（頻度が増えただけ）。</p>
+                        <p>一方、下段（ピンク）の<strong>筋収縮</strong>は1回が約100msと長いため、<strong>し緩する前に次の収縮が重なり（加重）</strong>、大きな完全強縮（収縮B）になります！</p>
+                    </div>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+                    <strong>✅ 日常の運動：</strong>私たちが物を持ち上げたり走ったりするときの持続的な筋収縮は<strong>強縮</strong>（刺激頻度により不完全強縮・完全強縮）です！
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: Quiz -->
+        <section id="view-quiz" class="hidden max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-5">
+                <span class="bg-violet-100 text-violet-800 text-xs font-bold px-3 py-1 rounded-full">問題 60（11 センター試）</span>
+                <div>
+                    <h3 class="font-bold text-slate-800 mb-2">問1　刺激を徐々に強くすると収縮の強さが徐々に大きくなり一定になった現象の説明として最も適当なものを選べ。</h3>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="ans60(1,1)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-violet-400 text-sm">① 電気刺激の強さと筋収縮の強さとの間に，全か無かの法則が成り立つ。</button>
+                        <button onclick="ans60(1,2)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-violet-400 text-sm">② 電気刺激が強くなると，興奮する筋繊維の数が増えるために筋収縮が強くなる。</button>
+                        <button onclick="ans60(1,3)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-violet-400 text-sm">③ 電気刺激が強くなると，神経繊維に生じる活動電位が大きくなるために筋収縮が強くなる。</button>
+                        <button onclick="ans60(1,4)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-violet-400 text-sm">④ 電気刺激がある刺激の強さを超えると，神経繊維の興奮が抑制されるために筋収縮の強さが一定になる。</button>
+                    </div>
+                    <div id="q60-1-fb" class="hidden mt-2 p-3.5 rounded-xl text-sm"></div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4">
+                    <h3 class="font-bold text-slate-800 mb-2">問2　収縮A（1回/秒）と収縮B（30回/秒）の説明として<u>誤っているもの</u>を一つ選べ。</h3>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="ans60(2,1)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-violet-400 text-sm">① 収縮Aは単収縮，収縮Bは強縮とよばれる。</button>
+                        <button onclick="ans60(2,2)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-violet-400 text-sm">② 通常の運動時の筋収縮は収縮Bである。</button>
+                        <button onclick="ans60(2,3)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-violet-400 text-sm">③ 収縮Bが収縮Aに比べて強いのは，刺激頻度が高まることで筋繊維の活動電位の持続時間が長くなるためである。</button>
+                        <button onclick="ans60(2,4)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-violet-400 text-sm">④ 収縮Bが収縮Aに比べて強いのは，最初の刺激で生じた収縮が十分にし緩する前に次の収縮が起こるためである。</button>
+                    </div>
+                    <div id="q60-2-fb" class="hidden mt-2 p-3.5 rounded-xl text-sm"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-6 py-5 bg-slate-900 text-slate-400 text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <a href="index.html" class="touch-btn inline-flex items-center gap-2 px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-lg">🏠 ポータルへ戻る</a>
+            <p>高校生物 進学補習シミュレーター（Lv42：60. 神経と筋収縮）</p>
+        </div>
+    </footer>
+
+    <script>
+        const thresholds = [1.5, 2.5, 3.2, 4.0, 4.8, 5.6, 6.5, 7.5];
+        let stimV = 0;
+        let curFreq = 1;
+        let soundOn = false;
+        let audioCtx = null;
+        let freqTime = 0;
+        let lastPulseIdx = -1;
+
+        function switchTab(tab) {
+            ['strength', 'freq', 'quiz'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-btn-' + t);
+                btn.className = t === tab
+                    ? 'touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-violet-700 shadow-sm whitespace-nowrap'
+                    : 'touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap';
+            });
+        }
+
+        function onStimStrength(v) {
+            stimV = Number(v);
+            document.getElementById('stim-v-label').textContent = stimV.toFixed(1) + ' V';
+            const activeCount = thresholds.filter(th => stimV >= th).length;
+            document.getElementById('recruit-badge').textContent = `反応筋繊維: ${activeCount} / 8本`;
+        }
+
+        function setStimPreset(v) {
+            document.getElementById('stim-slider').value = v;
+            onStimStrength(v);
+        }
+
+        function setFreq(hz) {
+            curFreq = hz;
+            lastPulseIdx = -1;
+            const labels = { 1: '1回/秒：単収縮 (A)', 10: '10回/秒：不完全強縮', 30: '30回/秒：完全強縮 (B)' };
+            document.getElementById('freq-badge').textContent = labels[hz];
+            [1, 10, 30].forEach(h => {
+                document.getElementById('freq-' + h).className = h === hz
+                    ? 'freq-btn touch-btn p-2.5 rounded-xl border-2 border-violet-600 bg-violet-50 text-violet-900 font-bold text-xs'
+                    : 'freq-btn touch-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs';
+            });
+        }
+
+        function toggleSound() {
+            soundOn = !soundOn;
+            if (soundOn && !audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            document.getElementById('sound-btn').textContent = soundOn ? '🔊 クリック音: ON' : '🔇 クリック音: OFF';
+        }
+
+        function playTickSound() {
+            if (!soundOn || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.frequency.value = 660;
+            g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.025);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.03);
+        }
+
+        function fitCanvas(c) {
+            const r = c.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = Math.floor(r.width * dpr), h = Math.floor(r.height * dpr);
+            if (w > 0 && h > 0 && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; }
+            return { cw: c.width / dpr, ch: c.height / dpr, dpr };
+        }
+
+        /* --- Tab 1 Canvas --- */
+        const sCanvas = document.getElementById('strengthCanvas');
+        const sCtx = sCanvas.getContext('2d');
+        function drawStrength() {
+            const { cw, ch, dpr } = fitCanvas(sCanvas);
+            if (!cw || !ch) { requestAnimationFrame(drawStrength); return; }
+            sCtx.save(); sCtx.scale(dpr, dpr); sCtx.clearRect(0, 0, cw, ch);
+
+            // Left: 8 muscle fibers bundle
+            const lx = 18, ly = 26, fw = cw * 0.44;
+            sCtx.fillStyle = '#cbd5e1'; sCtx.font = 'bold 12px sans-serif';
+            sCtx.fillText('筋繊維の束（閾値が1本ずつ異なる）', lx, 18);
+
+            thresholds.forEach((th, i) => {
+                const y = ly + 12 + i * ((ch - 50) / 8);
+                const on = stimV >= th;
+                sCtx.fillStyle = on ? '#f43f5e' : '#1e293b';
+                sCtx.strokeStyle = on ? '#fda4af' : '#475569';
+                sCtx.lineWidth = 2;
+                sCtx.beginPath(); sCtx.roundRect(lx, y, fw, 20, 8); sCtx.fill(); sCtx.stroke();
+                sCtx.fillStyle = on ? '#ffffff' : '#94a3b8'; sCtx.font = 'bold 10px sans-serif';
+                sCtx.fillText(`繊維${i + 1} (閾値 ${th}V) : ${on ? '100% 収縮!' : '0% 反応なし'}`, lx + 10, y + 14);
+            });
+
+            // Right: Graph (図1)
+            const gx = cw * 0.54, gy = 32, gw = cw * 0.42, gh = ch - 72;
+            sCtx.strokeStyle = '#94a3b8'; sCtx.lineWidth = 2;
+            sCtx.beginPath(); sCtx.moveTo(gx, gy); sCtx.lineTo(gx, gy + gh); sCtx.lineTo(gx + gw, gy + gh); sCtx.stroke();
+            sCtx.fillStyle = '#e2e8f0'; sCtx.font = 'bold 11px sans-serif';
+            sCtx.fillText('収縮の強さ ↑', gx - 6, gy - 10);
+            sCtx.fillText('刺激の強さ →', gx + gw - 70, gy + gh + 20);
+
+            // Plot staircase/curve
+            sCtx.strokeStyle = '#a78bfa'; sCtx.lineWidth = 3;
+            sCtx.beginPath();
+            for (let vx = 0; vx <= 10; vx += 0.1) {
+                const cnt = thresholds.filter(th => vx >= th).length;
+                const px = gx + (vx / 10) * gw;
+                const py = gy + gh - (cnt / 8) * (gh * 0.85);
+                if (vx === 0) sCtx.moveTo(px, py); else sCtx.lineTo(px, py);
+            }
+            sCtx.stroke();
+
+            // Current marker dot
+            const curCnt = thresholds.filter(th => stimV >= th).length;
+            const mx = gx + (stimV / 10) * gw;
+            const my = gy + gh - (curCnt / 8) * (gh * 0.85);
+            sCtx.fillStyle = '#fbbf24';
+            sCtx.beginPath(); sCtx.arc(mx, my, 6, 0, Math.PI * 2); sCtx.fill();
+            sCtx.fillStyle = '#fde047'; sCtx.font = 'bold 11px sans-serif';
+            sCtx.fillText(`${stimV.toFixed(1)}V (${curCnt}/8本)`, Math.min(gx + gw - 65, mx + 8), Math.max(gy + 16, my - 8));
+
+            sCtx.restore();
+            requestAnimationFrame(drawStrength);
+        }
+
+        /* --- Tab 2 Canvas: Action Potential + Contraction Curve --- */
+        const fCanvas = document.getElementById('freqCanvas');
+        const fCtx = fCanvas.getContext('2d');
+        function drawFreq() {
+            const { cw, ch, dpr } = fitCanvas(fCanvas);
+            if (!cw || !ch) { requestAnimationFrame(drawFreq); return; }
+            freqTime = (freqTime + 0.016) % 2.0; // 2-second loop
+
+            const pulseIdx = Math.floor(freqTime * curFreq);
+            if (pulseIdx !== lastPulseIdx) {
+                lastPulseIdx = pulseIdx;
+                if (!document.getElementById('view-freq').classList.contains('hidden')) playTickSound();
+            }
+
+            fCtx.save(); fCtx.scale(dpr, dpr); fCtx.clearRect(0, 0, cw, ch);
+            const padL = 56, padR = 24, gw = cw - padL - padR;
+
+            // Top Panel: Action Potentials (constant spike duration ~2ms!)
+            const apBaseY = ch * 0.28;
+            fCtx.fillStyle = '#38bdf8'; fCtx.font = 'bold 11px sans-serif';
+            fCtx.fillText('【活動電位】1発の持続時間・高さは常に同じ！（頻度のみ変化）', padL, 22);
+            fCtx.strokeStyle = '#334155'; fCtx.lineWidth = 1;
+            fCtx.beginPath(); fCtx.moveTo(padL, apBaseY); fCtx.lineTo(padL + gw, apBaseY); fCtx.stroke();
+
+            const numPulses = Math.floor(2.0 * curFreq);
+            fCtx.strokeStyle = '#38bdf8'; fCtx.lineWidth = 2;
+            fCtx.beginPath();
+            fCtx.moveTo(padL, apBaseY);
+            for (let i = 0; i < numPulses; i++) {
+                const pt = i / curFreq;
+                if (pt > freqTime) break;
+                const px = padL + (pt / 2.0) * gw;
+                fCtx.lineTo(px, apBaseY);
+                fCtx.lineTo(px + 2, apBaseY - 38);
+                fCtx.lineTo(px + 5, apBaseY);
+            }
+            fCtx.lineTo(padL + (freqTime / 2.0) * gw, apBaseY);
+            fCtx.stroke();
+
+            // Bottom Panel: Muscle Contraction Curve (slow ~0.22s twitch -> sums up!)
+            const mcBaseY = ch * 0.88;
+            const mcMaxH = ch * 0.42;
+            fCtx.fillStyle = '#fda4af'; fCtx.font = 'bold 11px sans-serif';
+            fCtx.fillText('【筋収縮曲線】し緩する前に次の刺激が来ると重なり合って強くなる（強縮）！', padL, ch * 0.42);
+            fCtx.strokeStyle = '#475569'; fCtx.lineWidth = 1.5;
+            fCtx.beginPath(); fCtx.moveTo(padL, mcBaseY); fCtx.lineTo(padL + gw, mcBaseY); fCtx.stroke();
+
+            fCtx.strokeStyle = '#fb7185'; fCtx.lineWidth = 3;
+            fCtx.beginPath();
+            const steps = 240;
+            for (let s = 0; s <= steps; s++) {
+                const t = (s / steps) * freqTime;
+                let force = 0;
+                for (let k = 0; k < numPulses; k++) {
+                    const dt = t - (k / curFreq);
+                    if (dt >= 0 && dt < 0.35) {
+                        // Single twitch alpha function
+                        force += (dt / 0.05) * Math.exp(1 - dt / 0.05) * 0.38;
+                    }
+                }
+                force = Math.min(1.0, force);
+                const x = padL + (t / 2.0) * gw;
+                const y = mcBaseY - force * mcMaxH;
+                if (s === 0) fCtx.moveTo(x, y); else fCtx.lineTo(x, y);
+            }
+            fCtx.stroke();
+
+            // Time axis labels
+            fCtx.fillStyle = '#94a3b8'; fCtx.font = '10px sans-serif';
+            fCtx.fillText('0秒', padL, ch - 8);
+            fCtx.fillText('1秒', padL + gw * 0.5, ch - 8);
+            fCtx.fillText('2秒', padL + gw - 16, ch - 8);
+
+            fCtx.restore();
+            requestAnimationFrame(drawFreq);
+        }
+
+        function ans60(q, c) {
+            const fb = document.getElementById(`q60-${q}-fb`);
+            fb.classList.remove('hidden');
+            const correct = q === 1 ? 2 : 3;
+            const ok = c === correct;
+            fb.className = ok
+                ? 'mt-2 p-3.5 rounded-xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-900'
+                : 'mt-2 p-3.5 rounded-xl text-sm bg-rose-50 border border-rose-200 text-rose-900';
+            if (q === 1) {
+                fb.innerHTML = `<strong>${ok ? '⭕ 正解！②' : '❌ 不正解'}</strong><br>個々の筋繊維は全か無かの法則に従いますが、筋肉には閾値の異なる筋繊維が多数含まれているため、刺激が強くなるほど興奮する筋繊維の「数」が増えます。`;
+            } else {
+                fb.innerHTML = `<strong>${ok ? '⭕ 正解（誤り選択）！③' : '❌ 不正解'}</strong><br>刺激頻度が高まると活動電位の「発生頻度」は増えますが、1回あたりの持続時間が長くなるわけではありません。`;
+            }
+        }
+
+        requestAnimationFrame(drawStrength);
+        requestAnimationFrame(drawFreq);
+    </script>
+</body>
+</html>

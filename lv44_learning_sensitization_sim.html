@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【Lv44】62. 学習と行動（アメフラシの鋭敏化ラボ） - 高校生物シミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', 'Zen Maru Gothic', sans-serif; touch-action: manipulation; }
+        .touch-btn { min-height: 44px; min-width: 44px; transition: all 0.18s ease; }
+        .touch-btn:active { transform: scale(0.97); }
+        canvas { display: block; width: 100%; height: 100%; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white/95 backdrop-blur sticky top-0 z-40 border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="bg-gradient-to-br from-cyan-600 to-blue-600 text-white p-2.5 rounded-xl shadow text-xl">🐌</div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
+                        <span class="bg-cyan-600 text-white text-xs px-2.5 py-0.5 rounded-full">Lv44</span>
+                        62. 学習と行動（アメフラシの鋭敏化）
+                    </h1>
+                    <p class="text-xs text-slate-500">実験1・実験2で「神経回路のどこが変化したか」を消去法で突き止める！</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full md:w-auto">
+                <a href="index.html" class="touch-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center whitespace-nowrap">🏠 ポータル</a>
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-1 md:flex-none">
+                    <button id="tab-btn-circuit" onclick="switchTab('circuit')" class="touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-cyan-700 shadow-sm whitespace-nowrap">🔬 実験1・2検証ラボ</button>
+                    <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">📝 センター追試演習</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 flex-1">
+        <!-- LAB VIEW -->
+        <section id="view-circuit" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-base">アメフラシのえら引っ込め反射回路</h2>
+                    <button onclick="toggleSensitized()" id="sens-toggle-btn" class="touch-btn px-3.5 py-1.5 rounded-xl font-bold text-xs bg-slate-200 text-slate-800 border border-slate-300">
+                        状態: 通常時（クリックで頭部強刺激→鋭敏化）
+                    </button>
+                </div>
+
+                <div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="aplysiaCanvas"></canvas>
+                </div>
+
+                <!-- 3 Experiment Triggers -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button onclick="runAplysiaExp(0)" class="touch-btn bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl px-3 py-2 text-xs">🌊 実験0: 水管を水流刺激<br><span class="text-[10px] font-normal opacity-80">受容器→全体を測定</span></button>
+                    <button onclick="runAplysiaExp(1)" class="touch-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl px-3 py-2 text-xs">⚡ 実験1: 感覚神経を直刺激<br><span class="text-[10px] font-normal opacity-80">感覚細胞をスキップ!</span></button>
+                    <button onclick="runAplysiaExp(2)" class="touch-btn bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl px-3 py-2 text-xs">⚡ 実験2: 運動神経を直刺激<br><span class="text-[10px] font-normal opacity-80">シナプスもスキップ!</span></button>
+                </div>
+
+                <!-- Live Measurement Readout -->
+                <div id="exp-readout" class="bg-slate-50 p-3 rounded-xl border border-slate-200 grid grid-cols-3 gap-2 text-center text-xs">
+                    <div class="bg-white p-2 rounded-lg border border-slate-200">
+                        <div class="text-slate-500">感覚神経の頻度</div>
+                        <div id="m-sens" class="font-black text-sky-700 text-sm mt-0.5">—</div>
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-slate-200">
+                        <div class="text-slate-500">運動神経の頻度</div>
+                        <div id="m-motor" class="font-black text-indigo-700 text-sm mt-0.5">—</div>
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-slate-200">
+                        <div class="text-slate-500">えら引っ込め反射</div>
+                        <div id="m-gill" class="font-black text-rose-700 text-sm mt-0.5">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Hypothesis Debugger (①〜⑦) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800">消去法チェッカー</span>
+                        <h3 class="text-lg font-bold text-slate-800 mt-1">仮説①〜⑦をタップして矛盾を検証しよう</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-1.5 text-xs" id="hyp-list"></div>
+
+                    <div id="hyp-verdict" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        上の仮説を1つ選んでください。実際の実験結果（感覚神経不変／実験1増大／実験2変化なし）と一致するかどうかを即座に検証できます！
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+                    <strong>🔑 どこが変化したかのロジック：</strong><br>
+                    ・感覚神経は不変 → 感覚細胞側(①)ではない<br>
+                    ・運動神経直刺激(実験2)は不変 → 運動神経〜筋肉側(⑤⑥⑦)でもない<br>
+                    ・よって変化したのは<strong>間のシナプス伝達（③伝達物質増・④運動神経応答増）</strong>だけ！
+                </div>
+            </div>
+        </section>
+
+        <!-- QUIZ VIEW -->
+        <section id="view-quiz" class="hidden max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+                <span class="bg-cyan-100 text-cyan-800 text-xs font-bold px-3 py-1 rounded-full">問題 62（センター追試）</span>
+                <p class="text-sm bg-slate-50 p-3.5 rounded-xl border border-slate-200 leading-relaxed">
+                    水管刺激時、感覚神経の活動電位頻度は鋭敏化前後で違いなし／運動神経の頻度は増加。<br>
+                    <strong>実験1：</strong>感覚神経軸索を直接刺激 → 鋭敏化後の方が大きな引っ込め反射。<br>
+                    <strong>実験2：</strong>運動神経軸索を直接刺激 → 引っ込め反射の大きさに違いなし。<br>
+                    <strong>問：</strong>鋭敏化はどのようなしくみによって起こると考えられるか。適当なものを<strong>2つ</strong>選べ。
+                </p>
+
+                <div id="q62-opts" class="grid grid-cols-1 gap-2"></div>
+                <div class="flex items-center gap-3">
+                    <button onclick="check62()" class="touch-btn px-5 py-2.5 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-xl text-sm shadow">答え合わせをする</button>
+                    <span id="q62-sel-count" class="text-xs font-bold text-slate-500">現在 0 個選択中（2つ選択）</span>
+                </div>
+                <div id="q62-fb" class="hidden p-4 rounded-xl text-sm leading-relaxed"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-6 py-5 bg-slate-900 text-slate-400 text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <a href="index.html" class="touch-btn inline-flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg">🏠 ポータルへ戻る</a>
+            <p>高校生物 進学補習シミュレーター（Lv44：62. 学習と行動）</p>
+        </div>
+    </footer>
+
+    <script>
+        let isSensitized = false;
+        let pulseAnim = null; // { startStage: 0|1|2, t: 0 }
+
+        function switchTab(tab) {
+            ['circuit', 'quiz'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-btn-' + t);
+                btn.className = t === tab
+                    ? 'touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-cyan-700 shadow-sm whitespace-nowrap'
+                    : 'touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap';
+            });
+        }
+
+        function toggleSensitized() {
+            isSensitized = !isSensitized;
+            const btn = document.getElementById('sens-toggle-btn');
+            btn.textContent = isSensitized ? '🔥 状態: 鋭敏化後（頭部強刺激ずみ）' : '状態: 通常時（クリックで頭部強刺激→鋭敏化）';
+            btn.className = isSensitized
+                ? 'touch-btn px-3.5 py-1.5 rounded-xl font-bold text-xs bg-rose-600 text-white border border-rose-700 shadow'
+                : 'touch-btn px-3.5 py-1.5 rounded-xl font-bold text-xs bg-slate-200 text-slate-800 border border-slate-300';
+        }
+
+        function runAplysiaExp(stage) {
+            pulseAnim = { startStage: stage, t: 0 };
+            if (stage === 0) {
+                document.getElementById('m-sens').textContent = '標準 (頻度不変!)';
+                document.getElementById('m-motor').textContent = isSensitized ? '📈 増加!!' : '標準';
+                document.getElementById('m-gill').textContent = isSensitized ? '💪 大収縮!' : '通常の収縮';
+            } else if (stage === 1) {
+                document.getElementById('m-sens').textContent = '電極で直接刺激';
+                document.getElementById('m-motor').textContent = isSensitized ? '📈 増加!!' : '標準';
+                document.getElementById('m-gill').textContent = isSensitized ? '💪 大収縮!(実験1)' : '通常の収縮';
+            } else {
+                document.getElementById('m-sens').textContent = 'スキップ';
+                document.getElementById('m-motor').textContent = '電極で直接刺激';
+                document.getElementById('m-gill').textContent = isSensitized ? '変化なし!(実験2)' : '変化なし!(実験2)';
+            }
+        }
+
+        const hypotheses = [
+            { id: 1, text: '① 水流刺激に対する感覚細胞の応答が増大する。', ok: false, reason: '矛盾！もし感覚細胞の応答が増えるなら、鋭敏化後に「感覚神経」の活動電位頻度も増えるはず（実際は不変）。' },
+            { id: 2, text: '② 感覚神経の活動電位の振幅がシナプスまでに増大する。', ok: false, reason: '矛盾！活動電位の振幅は全か無かの法則により一定で、途中で増大しません。' },
+            { id: 3, text: '③ シナプスで感覚神経から分泌される伝達物質の量が増大する。', ok: true, reason: '✅ 完全一致！感覚神経頻度は不変、実験1は増大、実験2（シナプスをバイパス）は不変とすべて一致します！' },
+            { id: 4, text: '④ 同一量の伝達物質に対する運動神経の応答が増大する。', ok: true, reason: '✅ 完全一致！シナプス後側の受容体応答が増える場合も、実験1増大・実験2不変とすべて一致します！' },
+            { id: 5, text: '⑤ 運動神経の活動電位の振幅が増大する。', ok: false, reason: '矛盾！振幅は一定ですし、運動神経側の変化なら実験2でも反射が増大するはずです。' },
+            { id: 6, text: '⑥ 神経終末部で運動神経から分泌される伝達物質の量が増大する。', ok: false, reason: '矛盾！もしそうなら運動神経を直接刺激した「実験2」でも引っ込め反射が大きくなるはずです。' },
+            { id: 7, text: '⑦ 運動神経の伝達物質に対する筋収縮の大きさが増大する。', ok: false, reason: '矛盾！筋肉側の強化なら「実験2」でも反射が大きくなるはずです（実際は違いなし）。' }
+        ];
+
+        document.getElementById('hyp-list').innerHTML = hypotheses.map(h => `
+            <button onclick="inspectHyp(${h.id})" class="touch-btn text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-cyan-500 bg-white font-medium text-slate-700">${h.text}</button>
+        `).join('');
+
+        function inspectHyp(id) {
+            const h = hypotheses.find(x => x.id === id);
+            const v = document.getElementById('hyp-verdict');
+            v.className = h.ok
+                ? 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900 leading-relaxed'
+                : 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-900 leading-relaxed';
+            v.innerHTML = `<strong>${h.text}</strong><br>${h.reason}`;
+        }
+
+        /* --- Canvas Drawing --- */
+        const canvas = document.getElementById('aplysiaCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function drawCircuit() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const tw = Math.floor(rect.width * dpr), th = Math.floor(rect.height * dpr);
+            if (tw > 0 && th > 0 && (canvas.width !== tw || canvas.height !== th)) { canvas.width = tw; canvas.height = th; }
+            const cw = canvas.width / dpr, ch = canvas.height / dpr;
+            if (!cw || !ch) { requestAnimationFrame(drawCircuit); return; }
+
+            ctx.save(); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, cw, ch);
+
+            const yMid = ch * 0.56;
+            const xSiphon = cw * 0.11, xSyn = cw * 0.45, xNMJ = cw * 0.78, xGill = cw * 0.90;
+
+            // Sensitized Modulatory Interneuron from Head (top)
+            ctx.strokeStyle = isSensitized ? '#f43f5e' : '#475569';
+            ctx.lineWidth = isSensitized ? 3 : 2;
+            ctx.setLineDash(isSensitized ? [] : [4, 4]);
+            ctx.beginPath(); ctx.moveTo(xSyn, 38); ctx.lineTo(xSyn, yMid - 14); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = isSensitized ? '#fda4af' : '#94a3b8';
+            ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(isSensitized ? '🔥 頭部強刺激による修飾（シナプス強化中!）' : '頭部からの修飾ニューロン（待機）', xSyn, 26);
+
+            // Sensory Axon
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(xSiphon, yMid); ctx.lineTo(xSyn - 16, yMid); ctx.stroke();
+            ctx.fillStyle = '#bae6fd'; ctx.font = 'bold 11px sans-serif';
+            ctx.fillText('感覚神経', (xSiphon + xSyn) / 2, yMid - 18);
+
+            // Central Synapse Highlight Ring
+            ctx.fillStyle = isSensitized ? 'rgba(244,63,94,0.28)' : 'rgba(250,204,21,0.18)';
+            ctx.strokeStyle = isSensitized ? '#fb7185' : '#facc15';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(xSyn, yMid, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fef08a'; ctx.font = 'bold 10px sans-serif';
+            ctx.fillText('★シナプス', xSyn, yMid + 38);
+
+            // Motor Axon
+            ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(xSyn + 16, yMid); ctx.lineTo(xNMJ, yMid); ctx.stroke();
+            ctx.fillStyle = '#ddd6fe'; ctx.font = 'bold 11px sans-serif';
+            ctx.fillText('運動神経', (xSyn + xNMJ) / 2, yMid - 18);
+
+            // Siphon & Gill Boxes
+            ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.roundRect(xSiphon - 34, yMid - 24, 60, 48, 10); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('水管', xSiphon - 4, yMid - 2);
+            ctx.font = '10px sans-serif'; ctx.fillText('感覚細胞', xSiphon - 4, yMid + 13);
+
+            const gillActive = pulseAnim && pulseAnim.t > 0.7;
+            const gillShrink = gillActive ? (isSensitized && pulseAnim.startStage !== 2 ? 12 : 6) : 0;
+            ctx.fillStyle = gillActive ? '#e11d48' : '#1e293b';
+            ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(xNMJ + 6 + gillShrink * 0.5, yMid - 28 + gillShrink * 0.3, 72 - gillShrink, 56 - gillShrink * 0.6, 12); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffe4e6'; ctx.font = 'bold 11px sans-serif';
+            ctx.fillText('えらの筋肉', xNMJ + 42, yMid - 2);
+            ctx.font = '10px sans-serif';
+            ctx.fillText(gillActive ? (isSensitized && pulseAnim.startStage !== 2 ? '大きく縮む!' : '通常収縮') : '待機中', xNMJ + 42, yMid + 14);
+
+            // Electrode markers for Exp 1 and Exp 2
+            ctx.fillStyle = '#818cf8'; ctx.font = 'bold 10px sans-serif';
+            ctx.fillText('⚡実験1電極', xSiphon + (xSyn - xSiphon) * 0.45, yMid + 34);
+            ctx.fillStyle = '#fb7185';
+            ctx.fillText('⚡実験2電極', xSyn + (xNMJ - xSyn) * 0.45, yMid + 34);
+
+            // Animate impulse
+            if (pulseAnim) {
+                pulseAnim.t += 0.015;
+                const t = pulseAnim.t;
+                const startX = pulseAnim.startStage === 0 ? xSiphon : pulseAnim.startStage === 1 ? xSiphon + (xSyn - xSiphon) * 0.45 : xSyn + (xNMJ - xSyn) * 0.45;
+                if (t <= 1.0) {
+                    const px = startX + (xNMJ - startX) * t;
+                    ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14;
+                    ctx.beginPath(); ctx.arc(px, yMid, 8, 0, Math.PI * 2); ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+                if (t > 1.4) pulseAnim = null;
+            }
+
+            ctx.restore();
+            requestAnimationFrame(drawCircuit);
+        }
+
+        /* --- Quiz (select 2) --- */
+        const chosen62 = new Set();
+        document.getElementById('q62-opts').innerHTML = hypotheses.map(h => `
+            <button onclick="toggle62(${h.id})" id="q62-btn-${h.id}" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white text-sm font-medium text-slate-700">${h.text}</button>
+        `).join('');
+
+        function toggle62(id) {
+            if (chosen62.has(id)) chosen62.delete(id);
+            else if (chosen62.size < 2) chosen62.add(id);
+            hypotheses.forEach(h => {
+                const on = chosen62.has(h.id);
+                document.getElementById('q62-btn-' + h.id).className = on
+                    ? 'touch-btn text-left p-3 rounded-xl border-2 border-cyan-600 bg-cyan-50 text-sm font-bold text-cyan-900'
+                    : 'touch-btn text-left p-3 rounded-xl border-2 border-slate-200 bg-white text-sm font-medium text-slate-700';
+            });
+            document.getElementById('q62-sel-count').textContent = `現在 ${chosen62.size} 個選択中（2つ選択）`;
+        }
+
+        function check62() {
+            const fb = document.getElementById('q62-fb');
+            fb.classList.remove('hidden');
+            const ok = chosen62.size === 2 && chosen62.has(3) && chosen62.has(4);
+            fb.className = ok
+                ? 'p-4 rounded-xl text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900'
+                : 'p-4 rounded-xl text-sm leading-relaxed bg-rose-50 border border-rose-200 text-rose-900';
+            fb.innerHTML = `<strong>${ok ? '⭕ 正解！ ③ と ④' : '❌ 不正解（正解は ③ と ④）'}</strong><br>感覚神経の活動電位頻度は不変（①×）で、運動神経を直接刺激した実験2では反射の大きさに差が出ない（⑤〜⑦×）ため、鋭敏化は感覚神経から運動神経へのシナプス伝達（③伝達物質の分泌量増大・④運動神経の応答増大）で起こっていると判断できます。`;
+        }
+
+        requestAnimationFrame(drawCircuit);
+    </script>
+</body>
+</html>

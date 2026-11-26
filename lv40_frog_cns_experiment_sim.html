@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【Lv40】探究6-2 カエルの中枢神経（脳除去実験） - 高校生物シミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', 'Zen Maru Gothic', sans-serif; touch-action: manipulation; }
+        .touch-btn { min-height: 44px; min-width: 44px; transition: all 0.18s ease; }
+        .touch-btn:active { transform: scale(0.97); }
+        canvas { display: block; width: 100%; height: 100%; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white/95 backdrop-blur sticky top-0 z-40 border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="bg-gradient-to-br from-emerald-600 to-teal-500 text-white p-2.5 rounded-xl shadow text-xl">🐸</div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
+                        <span class="bg-emerald-600 text-white text-xs px-2.5 py-0.5 rounded-full">Lv40</span>
+                        探究6-2 カエルの中枢神経実験室
+                    </h1>
+                    <p class="text-xs text-slate-500">カエルⅠ〜Ⅲの手術状態と5つの反応（ア〜オ）を直感的に実験検証</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full md:w-auto">
+                <a href="index.html" class="touch-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center gap-1 whitespace-nowrap">🏠 ポータル</a>
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-1 md:flex-none">
+                    <button id="tab-btn-lab" onclick="switchTab('lab')" class="touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-emerald-700 shadow-sm whitespace-nowrap">🔬 実験ベンチ</button>
+                    <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">📝 考察問題 (ア〜オ)</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 flex-1">
+        <!-- LAB VIEW -->
+        <section id="view-lab" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left: Frog & CNS Visualizer + Test Bench -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-sm sm:text-base">Step 1: カエルの手術状態を選ぶ</h2>
+                    <span id="frog-status-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">選択中: 正常カエル</span>
+                </div>
+
+                <!-- Frog Selector -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button onclick="selectFrog('normal')" id="btn-frog-normal" class="frog-sel touch-btn p-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold text-xs sm:text-sm">正常カエル<br><span class="text-[10px] font-normal">すべて残存</span></button>
+                    <button onclick="selectFrog('I')" id="btn-frog-I" class="frog-sel touch-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm">カエルⅠ<br><span class="text-[10px] font-normal">大脳・間脳除去</span></button>
+                    <button onclick="selectFrog('II')" id="btn-frog-II" class="frog-sel touch-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm">カエルⅡ<br><span class="text-[10px] font-normal">脊髄ガエル</span></button>
+                    <button onclick="selectFrog('III')" id="btn-frog-III" class="frog-sel touch-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm">カエルⅢ<br><span class="text-[10px] font-normal">脊髄まで全破壊</span></button>
+                </div>
+
+                <div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="frogCanvas"></canvas>
+                </div>
+
+                <div>
+                    <div class="text-xs font-bold text-slate-600 mb-2">Step 2: 刺激・テスト操作を実行して反応を観察しよう</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button onclick="runTest('idle')" class="touch-btn bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-xl px-3 py-2 text-xs">👀 そのまま観察<br><span class="text-[10px] font-normal opacity-80">自発運動・呼吸</span></button>
+                        <button onclick="runTest('weak_anus')" class="touch-btn bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl px-3 py-2 text-xs">🪵 肛門を弱/強刺激<br><span class="text-[10px] font-normal opacity-80">歩行・跳躍反射</span></button>
+                        <button onclick="runTest('supine')" class="touch-btn bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl px-3 py-2 text-xs">🔄 あおむけにする<br><span class="text-[10px] font-normal opacity-80">起きなおり反射</span></button>
+                        <button onclick="runTest('foot')" class="touch-btn bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl px-3 py-2 text-xs">🦶 あしを刺激<br><span class="text-[10px] font-normal opacity-80">屈曲/伸展反射</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Observation Log & CNS Table -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">ライブ観察結果</span>
+                        <h3 class="text-lg font-bold text-slate-800 mt-1">どの神経が反応を担当している？</h3>
+                    </div>
+
+                    <div id="test-result-card" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm text-slate-700 leading-relaxed">
+                        カエルとテストボタンを選ぶと、残っている中枢神経のはたらきと実際の反応が表示されます。
+                    </div>
+
+                    <!-- CNS Checklist -->
+                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">現在残っている中枢神経と主なはたらき</div>
+                        <div id="cns-checklist" class="divide-y divide-slate-100 text-xs"></div>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
+                    <strong>💡 カエルの脳・脊髄の順番（前→後）を映像で覚えよう！</strong>
+                    <p>大脳（随意運動）→ 間脳 → <strong>中脳・視葉（姿勢保持）</strong> → 小脳 → <strong>延髄（呼吸運動）</strong> → <strong>脊髄（あしの反射）</strong></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- QUIZ VIEW -->
+        <section id="view-quiz" class="hidden max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">探究 6-2</span>
+                    <span class="text-xs text-slate-500">① カエルⅠ / ② カエルⅡ / ③ カエルⅢ / ④ カエルⅠとⅡ / ⑤ カエルⅡとⅢ</span>
+                </div>
+                <div class="text-xs sm:text-sm bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1">
+                    <div><strong>カエルⅠ：</strong> 大脳と、それより前方の中枢神経系をすべて取り除く。</div>
+                    <div><strong>カエルⅡ：</strong> 延髄と、それより前方の中枢神経系をすべて取り除く。</div>
+                    <div><strong>カエルⅢ：</strong> 延髄とそれより前方をすべて取り除き、さらに木綿針で脊髄を完全に破壊する。</div>
+                </div>
+
+                <div id="frog-quiz-list" class="space-y-4"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-6 py-5 bg-slate-900 text-slate-400 text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <a href="index.html" class="touch-btn inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg">🏠 ポータルへ戻る</a>
+            <p>高校生物 進学補習シミュレーター（Lv40：探究6-2 カエルの中枢神経）</p>
+        </div>
+    </footer>
+
+    <script>
+        function switchTab(tab) {
+            ['lab', 'quiz'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-btn-' + t);
+                btn.className = t === tab
+                    ? 'touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-emerald-700 shadow-sm whitespace-nowrap'
+                    : 'touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap';
+            });
+        }
+
+        const frogs = {
+            normal: { name: '正常カエル', cerebrum: true, midbrain: true, medulla: true, spinal: true },
+            I: { name: 'カエルⅠ（大脳除去）', cerebrum: false, midbrain: true, medulla: true, spinal: true },
+            II: { name: 'カエルⅡ（脊髄ガエル）', cerebrum: false, midbrain: false, medulla: false, spinal: true },
+            III: { name: 'カエルⅢ（全中枢神経破壊）', cerebrum: false, midbrain: false, medulla: false, spinal: false }
+        };
+
+        let curFrog = 'normal';
+        let curAction = { type: 'idle', tick: 0 };
+
+        function selectFrog(id) {
+            curFrog = id;
+            curAction = { type: 'idle', tick: 0 };
+            document.getElementById('frog-status-badge').textContent = '選択中: ' + frogs[id].name;
+            document.querySelectorAll('.frog-sel').forEach(b => {
+                const active = b.id === 'btn-frog-' + id;
+                b.className = active
+                    ? 'frog-sel touch-btn p-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold text-xs sm:text-sm'
+                    : 'frog-sel touch-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm';
+            });
+            updateChecklist();
+            runTest('idle');
+        }
+
+        function updateChecklist() {
+            const f = frogs[curFrog];
+            const items = [
+                ['大脳（・間脳）', f.cerebrum, '自発的な運動・随意行動'],
+                ['中脳（視葉）・小脳', f.midbrain, '起きなおり反射・姿勢保持・歩行/跳躍反射'],
+                ['延髄', f.medulla, '呼吸運動・心拍調節'],
+                ['脊髄', f.spinal, 'あしの皮膚刺激による屈曲/伸展反射']
+            ];
+            document.getElementById('cns-checklist').innerHTML = items.map(([label, ok, role]) => `
+                <div class="px-3 py-2 flex items-center justify-between gap-2 ${ok ? 'bg-white' : 'bg-rose-50/60'}">
+                    <div>
+                        <span class="font-bold ${ok ? 'text-slate-800' : 'text-rose-700 line-through'}">${label}</span>
+                        <div class="text-[11px] text-slate-500">${role}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full font-bold text-[11px] ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                        ${ok ? '⭕ 残存' : '✂ 除去/破壊'}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        function runTest(type) {
+            curAction = { type, tick: 0 };
+            const f = frogs[curFrog];
+            let title = '', msg = '', badge = 'bg-slate-50 border-slate-200';
+            if (type === 'idle') {
+                title = '👀 そのまま観察（自発運動と呼吸）';
+                if (f.cerebrum) {
+                    msg = '大脳が残っているため自発的に動き、延髄も残っているため規則正しく呼吸運動を行います。';
+                    badge = 'bg-emerald-50 border-emerald-200';
+                } else if (f.medulla) {
+                    msg = '大脳がないため<strong>自発的には跳びません</strong>が、延髄が残っているため<strong>呼吸運動は続きます</strong>。';
+                    badge = 'bg-sky-50 border-sky-200';
+                } else {
+                    msg = '延髄まで取り除かれているため、<strong>呼吸運動が完全に止まります</strong>（反応ウ）。自発的にも動きません。';
+                    badge = 'bg-rose-50 border-rose-200';
+                }
+            } else if (type === 'weak_anus') {
+                title = '🪵 肛門付近を木綿針で弱/強刺激';
+                if (f.midbrain) {
+                    msg = '<strong>弱く刺激すると歩行し、強く刺激すると跳んで再び静止姿勢をとります</strong>（反応ア）。大脳はなくても中脳などが残っているため起こります！';
+                    badge = 'bg-emerald-50 border-emerald-200';
+                } else {
+                    msg = '中脳・延髄が除去されているため、歩行・跳躍といった全身の移動反応は起きません。';
+                    badge = 'bg-rose-50 border-rose-200';
+                }
+            } else if (type === 'supine') {
+                title = '🔄 からだをあおむけ（背位）にする';
+                if (f.midbrain) {
+                    msg = '<strong>くるっと起きなおり、腹位の姿勢をとります</strong>（反応イ）。姿勢保持の中枢である<strong>中脳（視葉）</strong>が残っているためです！';
+                    badge = 'bg-emerald-50 border-emerald-200';
+                } else {
+                    msg = '姿勢保持の中枢である中脳がないため、<strong>あおむけのまま起きなおれません</strong>。';
+                    badge = 'bg-rose-50 border-rose-200';
+                }
+            } else if (type === 'foot') {
+                title = '🦶 あしの皮膚を刺激する';
+                if (f.spinal) {
+                    msg = '<strong>そのあしを曲げる（または、のばす）脊髄反射が起こります</strong>（反応エ）。脳がすべてなくても脊髄が残っていれば起こります！';
+                    badge = 'bg-emerald-50 border-emerald-200';
+                } else {
+                    msg = '脊髄まで木綿針で破壊されているため、<strong>あしをまったく曲げません</strong>（反応オ）。';
+                    badge = 'bg-rose-50 border-rose-200';
+                }
+            }
+            const card = document.getElementById('test-result-card');
+            card.className = `rounded-xl p-3.5 text-sm leading-relaxed border ${badge}`;
+            card.innerHTML = `<div class="font-bold mb-1">${title}</div><div>${msg}</div>`;
+        }
+
+        /* --- Canvas Drawing --- */
+        const canvas = document.getElementById('frogCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function drawScene() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            if (rect.width && rect.height && (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr))) {
+                canvas.width = Math.floor(rect.width * dpr);
+                canvas.height = Math.floor(rect.height * dpr);
+            }
+            const cw = canvas.width / dpr, ch = canvas.height / dpr;
+            if (!cw || !ch) { requestAnimationFrame(drawScene); return; }
+
+            curAction.tick += 0.04;
+            const t = curAction.tick;
+            const f = frogs[curFrog];
+
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, cw, ch);
+
+            // Split view: Left = Dorsal CNS diagram, Right = Live Frog Behavior
+            const leftW = cw * 0.44;
+            ctx.strokeStyle = 'rgba(148,163,184,0.2)';
+            ctx.beginPath(); ctx.moveTo(leftW, 12); ctx.lineTo(leftW, ch - 12); ctx.stroke();
+
+            // Left: CNS Schematic
+            const bx = leftW * 0.5;
+            ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('中枢神経の断面模式図', bx, 24);
+
+            const regions = [
+                { label: '大脳・間脳', y: 60, h: 36, ok: f.cerebrum, color: '#6366f1' },
+                { label: '中脳・小脳', y: 106, h: 36, ok: f.midbrain, color: '#f59e0b' },
+                { label: '延髄', y: 152, h: 30, ok: f.medulla, color: '#38bdf8' },
+                { label: '脊髄', y: 192, h: Math.max(70, ch - 214), ok: f.spinal, color: '#10b981' }
+            ];
+            regions.forEach(r => {
+                ctx.fillStyle = r.ok ? r.color + '44' : 'rgba(244,63,94,0.12)';
+                ctx.strokeStyle = r.ok ? r.color : '#f43f5e';
+                ctx.lineWidth = 2;
+                if (!r.ok) ctx.setLineDash([4, 4]);
+                const w = r.label === '脊髄' ? 28 : 88;
+                ctx.beginPath(); ctx.roundRect(bx - w / 2, r.y, w, r.h, 10); ctx.fill(); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = r.ok ? '#f8fafc' : '#fda4af';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText(r.ok ? r.label : '✖ ' + r.label, bx, r.y + r.h / 2 + 4);
+            });
+
+            // Right: Frog Live Reaction
+            const fx = leftW + (cw - leftW) * 0.5;
+            const fy = ch * 0.55;
+            ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 12px sans-serif';
+            ctx.fillText('カエルの状態・反応モニター', fx, 24);
+
+            let bodyY = fy;
+            let bodyRot = 0;
+            let jumpX = 0;
+            let legBend = 0;
+            let breath = f.medulla ? Math.sin(t * 2.5) * 4 : 0;
+
+            if (curAction.type === 'idle' && f.cerebrum) {
+                bodyY += Math.sin(t * 1.5) * 3;
+            } else if (curAction.type === 'weak_anus' && f.midbrain) {
+                const phase = t % 4;
+                if (phase < 1.5) {
+                    jumpX = Math.sin((phase / 1.5) * Math.PI) * 32;
+                    bodyY -= Math.sin((phase / 1.5) * Math.PI) * 36;
+                    legBend = 0.6;
+                }
+            } else if (curAction.type === 'supine') {
+                if (f.midbrain) {
+                    bodyRot = t < 1.8 ? Math.PI * (1 - t / 1.8) : 0;
+                } else {
+                    bodyRot = Math.PI; // stays upside down!
+                }
+            } else if (curAction.type === 'foot' && f.spinal) {
+                legBend = Math.max(0, Math.sin(Math.min(Math.PI, t * 2.5)));
+            }
+
+            ctx.save();
+            ctx.translate(fx + jumpX, bodyY);
+            ctx.rotate(bodyRot);
+
+            // Hind legs
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+            const kick = legBend * 28;
+            ctx.beginPath(); ctx.moveTo(-22, 22); ctx.lineTo(-55 - kick, 38 + kick * 0.3); ctx.lineTo(-35 - kick * 0.4, 58); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(22, 22); ctx.lineTo(55 + kick, 38 + kick * 0.3); ctx.lineTo(35 + kick * 0.4, 58); ctx.stroke();
+
+            // Body & breathing throat/flank
+            ctx.fillStyle = '#16a34a';
+            ctx.beginPath(); ctx.ellipse(0, 0, 44 + breath * 0.7, 36 + breath * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+            // Belly lighter patch
+            ctx.fillStyle = '#bbf7d0';
+            ctx.beginPath(); ctx.ellipse(0, 8, 28, 20, 0, 0, Math.PI * 2); ctx.fill();
+
+            // Eyes
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath(); ctx.arc(-18, -28, 9, 0, Math.PI * 2); ctx.arc(18, -28, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(-18, -28, 4, 0, Math.PI * 2); ctx.arc(18, -28, 4, 0, Math.PI * 2); ctx.fill();
+
+            ctx.restore();
+
+            // Status overlay tags
+            ctx.fillStyle = f.medulla ? '#34d399' : '#fb7185';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(f.medulla ? '🫁 呼吸運動：あり' : '🫁 呼吸運動：停止', fx, ch - 28);
+
+            ctx.restore();
+            requestAnimationFrame(drawScene);
+        }
+
+        /* --- Quiz Data --- */
+        const frogQuestions = [
+            { id: 'ア', text: '(ア) 自発的には跳ばないが，肛門付近を木綿針で弱く刺激すると，それに応じて歩行し，強く刺激すると，それに応じて跳び，再び静止の姿勢をとる。', ans: 1, exp: '大脳がない（カエルⅠ）ため自発的には跳びませんが、中脳などが残っているため姿勢保持や刺激に応じた移動の反射が起きます。' },
+            { id: 'イ', text: '(イ) からだをあおむけ（背位）にすると起きなおり，腹位の姿勢をとる。', ans: 1, exp: '姿勢保持・起きなおり反射の中枢は「中脳（視葉）」です。中脳が残っているのはカエルⅠだけです。' },
+            { id: 'ウ', text: '(ウ) 呼吸運動が止まる。', ans: 5, exp: '呼吸運動の中枢は「延髄」です。延髄を取り除いたカエルⅡとⅢでは呼吸運動が止まります。' },
+            { id: 'エ', text: '(エ) あしの皮膚を刺激すると，そのあしを曲げる（または，のばす）。', ans: 4, exp: 'あしの皮膚刺激による反射は「脊髄反射」です。脊髄が残っているカエルⅠとⅡの両方で起こります。' },
+            { id: 'オ', text: '(オ) あしの皮膚を刺激しても，あしを曲げない（または，のばさない）。', ans: 3, exp: '木綿針で脊髄まで完全に破壊したカエルⅢでは、脊髄反射もふくめ一切の反射が起こりません。' }
+        ];
+        const optLabels = ['① カエルⅠ', '② カエルⅡ', '③ カエルⅢ', '④ カエルⅠとⅡ', '⑤ カエルⅡとⅢ'];
+
+        document.getElementById('frog-quiz-list').innerHTML = frogQuestions.map((q, idx) => `
+            <div class="border-t border-slate-100 pt-4 space-y-2.5">
+                <p class="font-bold text-sm text-slate-800">${q.text}</p>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    ${optLabels.map((lbl, i) => `
+                        <button onclick="checkFrogQ(${idx}, ${i + 1})" class="touch-btn px-2.5 py-2 rounded-xl border-2 border-slate-200 hover:border-emerald-500 text-xs font-bold text-slate-700">${lbl}</button>
+                    `).join('')}
+                </div>
+                <div id="fq-fb-${idx}" class="hidden p-3 rounded-xl text-xs leading-relaxed"></div>
+            </div>
+        `).join('');
+
+        function checkFrogQ(idx, choice) {
+            const q = frogQuestions[idx];
+            const ok = choice === q.ans;
+            const fb = document.getElementById('fq-fb-' + idx);
+            fb.classList.remove('hidden');
+            fb.className = ok
+                ? 'p-3 rounded-xl text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900'
+                : 'p-3 rounded-xl text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-900';
+            fb.innerHTML = `<strong>${ok ? '⭕ 正解！ ' + optLabels[q.ans - 1] : '❌ 不正解'}</strong><br>${q.exp}`;
+        }
+
+        selectFrog('normal');
+        requestAnimationFrame(drawScene);
+    </script>
+</body>
+</html>

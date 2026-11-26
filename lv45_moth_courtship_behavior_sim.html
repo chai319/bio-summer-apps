@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【Lv45】探究6-3 アメリカシロヒトリの求愛行動 - 高校生物シミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', 'Zen Maru Gothic', sans-serif; touch-action: manipulation; }
+        .touch-btn { min-height: 44px; min-width: 44px; transition: all 0.18s ease; }
+        .touch-btn:active { transform: scale(0.97); }
+        canvas { display: block; width: 100%; height: 100%; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white/95 backdrop-blur sticky top-0 z-40 border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="bg-gradient-to-br from-fuchsia-600 to-purple-600 text-white p-2.5 rounded-xl shadow text-xl">🦋</div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
+                        <span class="bg-fuchsia-600 text-white text-xs px-2.5 py-0.5 rounded-full">Lv45</span>
+                        探究6-3 アメリカシロヒトリの求愛行動
+                    </h1>
+                    <p class="text-xs text-slate-500">性フェロモン（遠距離誘引）と視覚刺激（近距離交尾行動）の役割分担を実験！</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full md:w-auto">
+                <a href="index.html" class="touch-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center whitespace-nowrap">🏠 ポータル</a>
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-1 md:flex-none">
+                    <button id="tab-btn-field" onclick="switchTab('field')" class="touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-fuchsia-700 shadow-sm whitespace-nowrap">🧪 処理A〜E 実験室</button>
+                    <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">📝 考察(1)(2)（筑波大）</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 flex-1">
+        <!-- LAB VIEW -->
+        <section id="view-field" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-base">野外容器ベンチ（処理A〜Eを切り替えて雄の動きを観察）</h2>
+                    <span id="moth-status-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-fuchsia-100 text-fuchsia-800">処理A（開放）</span>
+                </div>
+
+                <!-- Treatment Buttons -->
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    <button onclick="selectMothCase('A')" id="mbtn-A" class="mbtn touch-btn p-2 rounded-xl border-2 border-fuchsia-600 bg-fuchsia-50 text-fuchsia-900 font-bold text-xs">処理A<br><span class="text-[10px] font-normal">開放・雌あり</span></button>
+                    <button onclick="selectMothCase('B')" id="mbtn-B" class="mbtn touch-btn p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs">処理B<br><span class="text-[10px] font-normal">ガラス密閉</span></button>
+                    <button onclick="selectMothCase('C')" id="mbtn-C" class="mbtn touch-btn p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs">処理C<br><span class="text-[10px] font-normal">穴あき黒紙</span></button>
+                    <button onclick="selectMothCase('D')" id="mbtn-D" class="mbtn touch-btn p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs">処理D<br><span class="text-[10px] font-normal">黒紙＋白モデル</span></button>
+                    <button onclick="selectMothCase('E')" id="mbtn-E" class="mbtn touch-btn p-2 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-900 font-bold text-xs col-span-2 sm:col-span-1">★処理E<br><span class="text-[10px] font-normal">雌なし＋白モデル</span></button>
+                </div>
+
+                <div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="mothCanvas"></canvas>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="spawnMoth(true)" class="touch-btn bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold rounded-xl py-2.5 text-xs sm:text-sm shadow">🦋 近づいた雄を観察する</button>
+                    <button onclick="spawnMoth(false)" class="touch-btn bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-xl py-2.5 text-xs sm:text-sm shadow">🌬️ 遠くからフェロモンで来る雄</button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Matrix & Explanation -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-800">観察マトリクス</span>
+                        <h3 class="text-lg font-bold text-slate-800 mt-1">嗅覚(＋/−) × 視覚(＋/−) → 飛びつくか？</h3>
+                    </div>
+
+                    <div id="moth-case-desc" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm text-slate-700 leading-relaxed"></div>
+
+                    <div class="overflow-hidden rounded-xl border border-slate-200">
+                        <table class="w-full text-xs text-center">
+                            <thead class="bg-slate-100 font-bold text-slate-700">
+                                <tr><th class="py-2">処理</th><th>嗅覚刺激</th><th>視覚刺激</th><th>近づいた雄</th></tr>
+                            </thead>
+                            <tbody id="moth-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 leading-relaxed">
+                    <strong>💡 処理Bと処理Eのここがポイント！</strong><br>
+                    • 処理Bではガラスふたでフェロモン（嗅覚刺激）は遮断されますが、同じ場所に他の開放容器があるため近づいた雄はガラス越しに雌を見て飛びつきます。<br>
+                    • つまり<strong>飛びつき（交尾行動）の引き金は「視覚刺激」だけ</strong>で、フェロモンは「視覚できる距離まで雄を引き寄せる」役割です！
+                </div>
+            </div>
+        </section>
+
+        <!-- QUIZ VIEW -->
+        <section id="view-quiz" class="hidden max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-5">
+                <span class="bg-fuchsia-100 text-fuchsia-800 text-xs font-bold px-3 py-1 rounded-full">探究 6-3（筑波大）</span>
+
+                <!-- (1) -->
+                <div class="space-y-3">
+                    <h3 class="font-bold text-slate-800">考察(1)　A〜Dの処理における嗅覚刺激と視覚刺激の有無（＋ または −）を埋めよう。</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs sm:text-sm border border-slate-200 text-center">
+                            <thead class="bg-slate-100">
+                                <tr><th class="p-2 text-left">刺激の種類</th><th class="p-2">A</th><th class="p-2">B</th><th class="p-2">C</th><th class="p-2">D</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-t border-slate-200">
+                                    <td class="p-2 text-left font-bold">嗅覚刺激</td>
+                                    <td class="p-2"><button onclick="toggleSign('smell','A')" id="q-smell-A" class="touch-btn w-12 rounded-lg border bg-white font-black">?</button></td>
+                                    <td class="p-2"><button onclick="toggleSign('smell','B')" id="q-smell-B" class="touch-btn w-12 rounded-lg border bg-white font-black">?</button></td>
+                                    <td class="p-2"><button onclick="toggleSign('smell','C')" id="q-smell-C" class="touch-btn w-12 rounded-lg border bg-white font-black">?</button></td>
+                                    <td class="p-2"><button onclick="toggleSign('smell','D')" id="q-smell-D" class="touch-btn w-12 rounded-lg border bg-white font-black">?</button></td>
+                                </tr>
+                                <tr class="border-t border-slate-200">
+                                    <td class="p-2 text-left font-bold">視覚刺激</td>
+                                    <td class="p-2"><button onclick="toggleSign('sight','A')" id="q-sight-A" class="touch-btn w-12 rounded-lg border bg-white font-black">?</button></td>
+                                    <td class="p-2"><button onclick="toggleSign('sight','B')" id="q-sight-B" class="touch-btn w-12 rounded-lg border bg-white font-black">?</button></td>
+                                    <td class="p-2"><button onclick="toggleSign('sight','C')" id="q-sight-C" class="touch-btn w-12 rounded-lg border bg-white font-black">?</button></td>
+                                    <td class="p-2"><button onclick="toggleSign('sight','D')" id="q-sight-D" class="touch-btn w-12 rounded-lg border bg-white font-black">?</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button onclick="checkPart1()" class="touch-btn px-4 py-2 bg-fuchsia-600 text-white font-bold rounded-xl text-xs sm:text-sm">考察(1)を採点する</button>
+                    <div id="q45-1-fb" class="hidden p-3.5 rounded-xl text-xs sm:text-sm"></div>
+                </div>
+
+                <!-- (2) -->
+                <div class="border-t border-slate-100 pt-4 space-y-3">
+                    <h3 class="font-bold text-slate-800">考察(2)　雌のいない容器に穴あき黒紙ふた＋矢じり形白紙モデルを置いた「処理E」に近づいた雄は、モデルに飛びついたか（○ / ×）と理由を考えよう。</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="ansPart2('O')" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-fuchsia-400 font-black text-base">○ 飛びついた</button>
+                        <button onclick="ansPart2('X')" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-fuchsia-400 font-black text-base">× 飛びつかなかった</button>
+                    </div>
+                    <div id="q45-2-fb" class="hidden p-4 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-6 py-5 bg-slate-900 text-slate-400 text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <a href="index.html" class="touch-btn inline-flex items-center gap-2 px-4 py-2 bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold rounded-lg">🏠 ポータルへ戻る</a>
+            <p>高校生物 進学補習シミュレーター（Lv45：探究6-3 アメリカシロヒトリの求愛行動）</p>
+        </div>
+    </footer>
+
+    <script>
+        const cases = {
+            A: { title: '処理A（開放・雌あり）', female: true, lid: 'open', model: false, smell: true, sight: true, leap: true, desc: 'ふたがなく開放されているため、フェロモン（嗅覚＋）も雌の姿（視覚＋）も届き、雄は飛びつきます。' },
+            B: { title: '処理B（透明ガラス密閉・雌あり）', female: true, lid: 'glass', model: false, smell: false, sight: true, leap: true, desc: '気密性の高い透明ガラスのためフェロモンは遮断（嗅覚−）されますが、雌は見える（視覚＋）ため、近づいた雄は飛びつきます！' },
+            C: { title: '処理C（穴あき黒紙ふた・雌あり）', female: true, lid: 'black', model: false, smell: true, sight: false, leap: false, desc: '穴あき黒紙はフェロモンを通す（嗅覚＋）ものの、中の雌が見えない（視覚−）ため、雄は飛びつきません。' },
+            D: { title: '処理D（穴あき黒紙＋白紙モデル・雌あり）', female: true, lid: 'black', model: true, smell: true, sight: true, leap: true, desc: '穴からフェロモンが出る（嗅覚＋）うえ、ふたの上の矢じり形白紙モデルが視覚刺激（視覚＋）となり、雄が飛びつきます！' },
+            E: { title: '★処理E（穴あき黒紙＋白紙モデル・雌なし）', female: false, lid: 'black', model: true, smell: false, sight: true, leap: true, desc: '雌がいないためフェロモンはありません（嗅覚−）が、他の容器に誘引されて近づいた雄は白紙モデル（視覚＋）を見て飛びつきます！（○）' }
+        };
+
+        let curCase = 'A';
+        let mothAnim = { active: false, nearStart: true, t: 0 };
+
+        function switchTab(tab) {
+            ['field', 'quiz'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-btn-' + t);
+                btn.className = t === tab
+                    ? 'touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-fuchsia-700 shadow-sm whitespace-nowrap'
+                    : 'touch-btn flex-1 md:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap';
+            });
+        }
+
+        function selectMothCase(id) {
+            curCase = id;
+            const c = cases[id];
+            document.getElementById('moth-status-pill').textContent = c.title;
+            document.getElementById('moth-case-desc').innerHTML = `<strong>${c.title}</strong><br>${c.desc}`;
+            ['A', 'B', 'C', 'D', 'E'].forEach(k => {
+                document.getElementById('mbtn-' + k).className = k === id
+                    ? 'mbtn touch-btn p-2 rounded-xl border-2 border-fuchsia-600 bg-fuchsia-50 text-fuchsia-900 font-bold text-xs'
+                    : (k === 'E' ? 'mbtn touch-btn p-2 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-900 font-bold text-xs col-span-2 sm:col-span-1' : 'mbtn touch-btn p-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs');
+            });
+            renderTable();
+            spawnMoth(true);
+        }
+
+        function renderTable() {
+            document.getElementById('moth-table-body').innerHTML = ['A', 'B', 'C', 'D', 'E'].map(k => {
+                const c = cases[k];
+                const hl = k === curCase ? 'bg-fuchsia-50/70 font-bold' : '';
+                return `<tr class="${hl}"><td class="py-2 font-bold">${k}</td><td>${c.smell ? '＋' : '−'}</td><td>${c.sight ? '＋' : '−'}</td><td class="${c.leap ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}">${c.leap ? '○ 飛びつく' : '× 飛びつかない'}</td></tr>`;
+            }).join('');
+        }
+
+        function spawnMoth(near) {
+            mothAnim = { active: true, nearStart: near, t: 0 };
+        }
+
+        const canvas = document.getElementById('mothCanvas');
+        const ctx = canvas.getContext('2d');
+        let tick = 0;
+
+        function drawMothScene() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const tw = Math.floor(rect.width * dpr), th = Math.floor(rect.height * dpr);
+            if (tw > 0 && th > 0 && (canvas.width !== tw || canvas.height !== th)) { canvas.width = tw; canvas.height = th; }
+            const cw = canvas.width / dpr, ch = canvas.height / dpr;
+            if (!cw || !ch) { requestAnimationFrame(drawMothScene); return; }
+
+            tick += 0.04;
+            const c = cases[curCase];
+            ctx.save(); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, cw, ch);
+
+            const bx = cw * 0.52, by = ch * 0.72;
+            const bw = 150, bh = 54;
+
+            // Far-range Pheromone Plume if smell === true
+            if (c.smell) {
+                for (let i = 0; i < 14; i++) {
+                    const p = (tick * 0.35 + i * 0.08) % 1;
+                    const px = bx + Math.sin(tick * 1.5 + i) * (20 + p * 50);
+                    const py = by - 25 - p * (ch * 0.6);
+                    ctx.fillStyle = `rgba(52, 211, 153, ${0.42 * (1 - p)})`;
+                    ctx.beginPath(); ctx.arc(px, py, 8 + p * 18, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+                ctx.fillText('💨 性フェロモン放出中（遠距離誘引）', 16, 26);
+            } else {
+                ctx.fillStyle = '#fda4af'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+                ctx.fillText('🚫 この容器からフェロモンは出ていない', 16, 26);
+            }
+
+            // Visual Range dashed circle
+            ctx.strokeStyle = c.sight ? 'rgba(244, 114, 182, 0.5)' : 'rgba(148, 163, 184, 0.25)';
+            ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(bx, by - 16, 115, Math.PI, 0); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = c.sight ? '#f9a8d4' : '#94a3b8'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(c.sight ? '👁️ 近距離の視覚認識ゾーン（求愛姿が見える!）' : '👁️ 視覚遮断（中の雌が見えない）', bx, by - 135);
+
+            // Container
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.14)'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.rect(bx - bw / 2, by - bh / 2, bw, bh); ctx.fill(); ctx.stroke();
+
+            // Female Moth inside
+            if (c.female) {
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.moveTo(bx, by + 2);
+                ctx.lineTo(bx - 16, by + 18);
+                ctx.lineTo(bx + 16, by + 18);
+                ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#e2e8f0'; ctx.font = '10px sans-serif';
+                ctx.fillText('雌(糸で固定)', bx, by + 38);
+            } else {
+                ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif';
+                ctx.fillText('容器内：雌なし', bx, by + 12);
+            }
+
+            // Lid
+            if (c.lid === 'glass') {
+                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.moveTo(bx - bw / 2 - 4, by - bh / 2); ctx.lineTo(bx + bw / 2 + 4, by - bh / 2); ctx.stroke();
+                ctx.fillStyle = '#7dd3fc'; ctx.font = '10px sans-serif';
+                ctx.fillText('透明ガラスふた（密閉）', bx, by - bh / 2 - 8);
+            } else if (c.lid === 'black') {
+                ctx.strokeStyle = '#334155'; ctx.lineWidth = 6;
+                ctx.setLineDash([14, 6]);
+                ctx.beginPath(); ctx.moveTo(bx - bw / 2 - 4, by - bh / 2); ctx.lineTo(bx + bw / 2 + 4, by - bh / 2); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#cbd5e1'; ctx.font = '10px sans-serif';
+                ctx.fillText('穴あき黒紙ふた', bx - 88, by - bh / 2 - 6);
+            }
+
+            // White Arrow Model on top of lid
+            if (c.model) {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(bx, by - bh / 2 - 20);
+                ctx.lineTo(bx - 16, by - bh / 2 - 4);
+                ctx.lineTo(bx + 16, by - bh / 2 - 4);
+                ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#fde047'; ctx.font = 'bold 10px sans-serif';
+                ctx.fillText('矢じり形白紙モデル', bx + 78, by - bh / 2 - 12);
+            }
+
+            // Animated Male Moth
+            if (mothAnim.active) {
+                mothAnim.t += 0.016;
+                const t = mothAnim.t;
+                let mx = cw * 0.14, my = ch * 0.25;
+                if (mothAnim.nearStart) {
+                    // Starts near container (e.g. attracted by neighboring open containers!)
+                    if (c.leap) {
+                        const p = Math.min(1, t * 1.1);
+                        mx = (bx - 105) + p * 105;
+                        my = (by - 95) + p * (c.model ? 68 : 88);
+                        if (p >= 1) {
+                            ctx.fillStyle = '#34d399'; ctx.font = 'bold 13px sans-serif';
+                            ctx.fillText('⭕ 飛びついた！（交尾行動）', bx, by - bh / 2 - 36);
+                        }
+                    } else {
+                        const p = Math.min(1, t * 0.8);
+                        mx = (bx - 110) + p * 230;
+                        my = (by - 90) - Math.sin(p * Math.PI) * 18;
+                        if (p > 0.5) {
+                            ctx.fillStyle = '#fb7185'; ctx.font = 'bold 13px sans-serif';
+                            ctx.fillText('❌ 姿が見えず飛びつかない', bx, by - bh / 2 - 36);
+                        }
+                    }
+                } else {
+                    // Starts from afar -> approaches only if smell === true
+                    if (c.smell) {
+                        const p = Math.min(1, t * 0.7);
+                        mx = cw * 0.12 + p * (bx - cw * 0.12);
+                        my = ch * 0.2 + p * (by - 90 - ch * 0.2);
+                        if (p >= 1 && c.leap) {
+                            ctx.fillStyle = '#34d399'; ctx.font = 'bold 13px sans-serif';
+                            ctx.fillText('⭕ フェロモンで接近→見て飛びついた！', bx, by - bh / 2 - 36);
+                        } else if (p >= 1) {
+                            ctx.fillStyle = '#fb7185'; ctx.font = 'bold 13px sans-serif';
+                            ctx.fillText('⚠ 接近したが姿が見えず飛びつかない', bx, by - bh / 2 - 36);
+                        }
+                    } else {
+                        const p = Math.min(1, t * 0.7);
+                        mx = cw * 0.12 + p * 90;
+                        my = ch * 0.2 + Math.sin(p * 4) * 18;
+                        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 12px sans-serif';
+                        ctx.fillText('🌬️ 単独ではフェロモンがなく遠方から誘引されない', cw * 0.35, ch * 0.25);
+                    }
+                }
+                // Draw flying male moth
+                const flap = Math.sin(tick * 12) * 5;
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath();
+                ctx.moveTo(mx, my);
+                ctx.lineTo(mx - 14, my - 10 + flap);
+                ctx.lineTo(mx + 14, my - 10 + flap);
+                ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#fef08a'; ctx.font = 'bold 10px sans-serif';
+                ctx.fillText('雄', mx, my - 15);
+            }
+
+            ctx.restore();
+            requestAnimationFrame(drawMothScene);
+        }
+
+        /* --- Quiz --- */
+        const q1Ans = { smell: { A: '+', B: '-', C: '+', D: '+' }, sight: { A: '+', B: '+', C: '-', D: '+' } };
+        const q1User = { smell: {}, sight: {} };
+
+        function toggleSign(type, k) {
+            const cur = q1User[type][k];
+            const next = cur === '+' ? '-' : '+';
+            q1User[type][k] = next;
+            const btn = document.getElementById(`q-${type}-${k}`);
+            btn.textContent = next === '+' ? '＋' : '−';
+            btn.className = next === '+'
+                ? 'touch-btn w-12 rounded-lg border-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-black'
+                : 'touch-btn w-12 rounded-lg border-2 border-rose-400 bg-rose-50 text-rose-800 font-black';
+        }
+
+        function checkPart1() {
+            let allOk = true;
+            ['smell', 'sight'].forEach(t => {
+                ['A', 'B', 'C', 'D'].forEach(k => {
+                    if (q1User[t][k] !== q1Ans[t][k]) allOk = false;
+                });
+            });
+            const fb = document.getElementById('q45-1-fb');
+            fb.classList.remove('hidden');
+            fb.className = allOk
+                ? 'p-3.5 rounded-xl text-xs sm:text-sm bg-emerald-50 border border-emerald-200 text-emerald-900'
+                : 'p-3.5 rounded-xl text-xs sm:text-sm bg-rose-50 border border-rose-200 text-rose-900';
+            fb.innerHTML = allOk
+                ? '<strong>⭕ 完璧です！</strong> A(＋,＋), B(−,＋), C(＋,−), D(＋,＋) です。'
+                : '<strong>❌ もう一度確認しよう！</strong><br>正解は 嗅覚: A＋ / B− / C＋ / D＋、視覚: A＋ / B＋ / C− / D＋ です。';
+        }
+
+        function ansPart2(val) {
+            const ok = val === 'O';
+            const fb = document.getElementById('q45-2-fb');
+            fb.classList.remove('hidden');
+            fb.className = ok
+                ? 'p-4 rounded-xl text-xs sm:text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900'
+                : 'p-4 rounded-xl text-xs sm:text-sm leading-relaxed bg-rose-50 border border-rose-200 text-rose-900';
+            fb.innerHTML = `<strong>${ok ? '⭕ 正解！ ○（飛びつく）' : '❌ 不正解（正解は ○）'}</strong><br><strong>【50字以内解答例】</strong><br>実験結果より，雄の交尾行動を引き起こすのは視覚刺激であり，嗅覚刺激は必要ないと考えられるから。（45字）<br><span class="text-xs opacity-80">※雌フェロモンは、雄を視覚的にとらえられる距離まで引き寄せる役割を果たしています。</span>`;
+        }
+
+        selectMothCase('A');
+        requestAnimationFrame(drawMothScene);
+    </script>
+</body>
+</html>

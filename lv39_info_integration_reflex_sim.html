@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【Lv39】情報の統合・脊髄反射と切断実験 - 高校生物シミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', 'Zen Maru Gothic', sans-serif; touch-action: manipulation; }
+        .touch-btn { min-height: 44px; min-width: 44px; transition: all 0.18s ease; }
+        .touch-btn:active { transform: scale(0.97); }
+        canvas { display: block; width: 100%; height: 100%; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white/95 backdrop-blur sticky top-0 z-40 border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="bg-gradient-to-br from-indigo-600 to-cyan-500 text-white p-2.5 rounded-xl shadow">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
+                        <span class="bg-indigo-600 text-white text-xs px-2.5 py-0.5 rounded-full">Lv39</span>
+                        58. 情報の統合・脊髄反射ラボ
+                    </h1>
+                    <p class="text-xs text-slate-500">中枢神経の役割・膝蓋腱/屈筋反射・腹根背根切断（a〜d）を体感で理解</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full md:w-auto overflow-x-auto">
+                <a href="index.html" class="touch-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center gap-1.5 whitespace-nowrap">
+                    <span>🏠 ポータル</span>
+                </a>
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-1 md:flex-none">
+                    <button id="tab-btn-reflex" onclick="switchTab('reflex')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-sm whitespace-nowrap">① 脳・反射弓</button>
+                    <button id="tab-btn-cut" onclick="switchTab('cut')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">② 切断実験(a〜d)</button>
+                    <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">③ 演習問題(問1〜3)</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 flex-1">
+
+        <!-- TAB 1: 脳・脊髄中枢マップ & 反射弓 -->
+        <section id="view-reflex" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-indigo-500 rounded-full inline-block"></span>
+                        反射 vs 随意反応：なぜ意識より先に手が引っ込む？
+                    </h2>
+                    <span id="reflex-timer-badge" class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">待機中</span>
+                </div>
+
+                <div class="relative w-full aspect-[4/3] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="reflexCanvas"></canvas>
+                </div>
+
+                <!-- Ergonomic Action Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button onclick="triggerReflex('flexor')" class="touch-btn bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl px-4 py-2.5 text-sm shadow flex items-center justify-center gap-2">
+                        <span>🔥 熱いヤカンに触れる</span>
+                    </button>
+                    <button onclick="triggerReflex('patellar')" class="touch-btn bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl px-4 py-2.5 text-sm shadow flex items-center justify-center gap-2">
+                        <span>🔨 膝蓋腱をたたく</span>
+                    </button>
+                    <button onclick="resetReflex()" class="touch-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl px-4 py-2.5 text-sm flex items-center justify-center gap-2">
+                        <span>↺ リセット</span>
+                    </button>
+                </div>
+
+                <!-- Live Timing Comparison Bar -->
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="bg-white p-2.5 rounded-lg border border-emerald-200">
+                        <div class="text-slate-500 font-bold mb-1">① 脊髄反射の到達 (1→2→3)</div>
+                        <div id="stat-reflex-time" class="text-lg font-black text-emerald-600">未計測</div>
+                        <div id="stat-reflex-route" class="text-[11px] text-slate-500 mt-0.5">受容器→感覚→(介在)→運動→筋肉</div>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border border-sky-200">
+                        <div class="text-slate-500 font-bold mb-1">② 大脳での意識的認識 (経路4)</div>
+                        <div id="stat-brain-time" class="text-lg font-black text-sky-600">未計測</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">延髄で交差して反対側の感覚中枢へ</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Interactive CNS Center Inspector -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="border-b border-slate-100 pb-2">
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">問1対応</span>
+                    <h2 class="text-lg font-bold text-slate-800 mt-1">中枢神経系 機能マップ（クリックで詳細）</h2>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2" id="brain-part-buttons">
+                    <button onclick="selectBrainPart('cerebrum')" data-part="cerebrum" class="brain-btn touch-btn text-left p-2.5 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-900 font-bold text-xs sm:text-sm">🧠 大脳（皮質/辺縁/髄質）</button>
+                    <button onclick="selectBrainPart('diencephalon')" data-part="diencephalon" class="brain-btn touch-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm">🌡️ 間脳（視床・視床下部）</button>
+                    <button onclick="selectBrainPart('midbrain')" data-part="midbrain" class="brain-btn touch-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm">👁️ 中脳</button>
+                    <button onclick="selectBrainPart('cerebellum')" data-part="cerebellum" class="brain-btn touch-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm">🤸 小脳</button>
+                    <button onclick="selectBrainPart('medulla')" data-part="medulla" class="brain-btn touch-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm">🫁 延髄</button>
+                    <button onclick="selectBrainPart('spinal')" data-part="spinal" class="brain-btn touch-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm">⚡ 脊髄</button>
+                </div>
+
+                <div id="brain-detail-card" class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm flex-1">
+                    <!-- Populated by JS -->
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
+                    <div class="font-bold">💡 膝蓋腱反射 vs 屈筋反射の決定的な違い</div>
+                    <p><strong>膝蓋腱反射：</strong> 筋紡錘 → 感覚神経 → <strong>運動神経</strong> → 筋肉（<span class="text-rose-700 font-bold">主経路に介在神経なし</span>・超高速）</p>
+                    <p><strong>屈筋反射：</strong> 温点など → 感覚神経 → <strong>介在神経</strong> → 運動神経 → 筋肉（熱い物から手を引く等）</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: 脊髄切断実験 (図1・図2・図3: a, b, c, d) -->
+        <section id="view-cut" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-base">図1〜図3 脊髄神経の切断と興奮の伝わり方（Rに届くのは？）</h2>
+                    <div id="cut-result-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                        刺激部位 (a〜d) をクリックして実験しよう
+                    </div>
+                </div>
+
+                <!-- Step 1: Select Cut Condition -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button onclick="setCutMode('none')" id="cut-mode-none" class="touch-btn px-3 py-2 rounded-xl border-2 border-slate-200 font-bold text-xs sm:text-sm bg-white text-slate-700">図1: 切断なし（基本構造）</button>
+                    <button onclick="setCutMode('ab')" id="cut-mode-ab" class="touch-btn px-3 py-2 rounded-xl border-2 border-indigo-600 font-bold text-xs sm:text-sm bg-indigo-50 text-indigo-800">図2: a−b間を切断（腹根側）</button>
+                    <button onclick="setCutMode('cd')" id="cut-mode-cd" class="touch-btn px-3 py-2 rounded-xl border-2 border-slate-200 font-bold text-xs sm:text-sm bg-white text-slate-700">図3: c−d間を切断（背根側）</button>
+                </div>
+
+                <div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="cutCanvas"></canvas>
+                </div>
+
+                <!-- Step 2: Stimulus Buttons -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="text-xs font-bold text-slate-600 mb-2">電気刺激を与える場所を選択（1本のニューロン内は両方向伝導 / シナプスは一方向伝達）：</div>
+                    <div id="stim-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <!-- JS populates active stim buttons based on cutMode -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Hypothesis + Live Ledger -->
+            <div class="lg:col-span-4 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800">思考の手助け（S.L.O.W.）</span>
+                        <h3 class="text-lg font-bold text-slate-800 mt-1">なぜ「b, c, d」がRに伝わる？</h3>
+                    </div>
+
+                    <div id="cut-explanation" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm text-slate-700 leading-relaxed">
+                        上のボタンから <strong>a, b, c, d</strong> を刺激して、興奮が <strong>一方向シナプス</strong> と <strong>切断面</strong> をどう通過するか観察しましょう。
+                    </div>
+
+                    <!-- Recorded Experiment Table -->
+                    <div class="overflow-hidden rounded-xl border border-slate-200">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-slate-100 text-slate-700 font-bold">
+                                <tr>
+                                    <th class="px-3 py-2">条件・刺激点</th>
+                                    <th class="px-3 py-2">Rへの到達</th>
+                                    <th class="px-3 py-2">理由の要点</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cut-ledger-body" class="divide-y divide-slate-100 bg-white">
+                                <tr><td class="px-3 py-2 font-bold">図2 刺激 a</td><td id="rec-a" class="px-3 py-2 text-slate-400">未実験</td><td class="px-3 py-2 text-slate-500">シナプス逆行不可</td></tr>
+                                <tr><td class="px-3 py-2 font-bold">図2 刺激 b</td><td id="rec-b" class="px-3 py-2 text-slate-400">未実験</td><td class="px-3 py-2 text-slate-500">腹根→Rへ直接伝導</td></tr>
+                                <tr><td class="px-3 py-2 font-bold">図3 刺激 c</td><td id="rec-c" class="px-3 py-2 text-slate-400">未実験</td><td class="px-3 py-2 text-slate-500">シナプス越えてRへ</td></tr>
+                                <tr><td class="px-3 py-2 font-bold">図3 刺激 d</td><td id="rec-d" class="px-3 py-2 text-slate-400">未実験</td><td class="px-3 py-2 text-slate-500">感覚神経細胞体→R</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-900">
+                    <strong>🔑 問2・問3の鉄則：</strong><br>
+                    • <strong>背根（後ろ＝背中側）</strong>：感覚神経の軸索（細胞体は脊髄神経節）<br>
+                    • <strong>腹根（前＝お腹側）</strong>：運動神経の軸索（細胞体は脊髄の灰白質）<br>
+                    • <strong>1本のニューロン内</strong>は刺激点から<strong>両方向</strong>に伝導するが、<strong>シナプス</strong>では「感覚→運動」の一方向のみ！
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: 問題58 演習（問1〜問3） -->
+        <section id="view-quiz" class="hidden space-y-5 max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span class="bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full">問題 58</span>
+                    <span class="text-xs text-slate-500">※解答と解説はタップで即時確認できます</span>
+                </div>
+                <p class="text-sm bg-slate-50 p-3.5 rounded-xl border border-slate-200 leading-relaxed">
+                    受容器の感覚細胞によって受容された情報は，感覚神経を介して<u>(ア)中枢神経系</u>に伝えられる。情報が大脳を経ずに<u>(イ)脊髄・延髄・中脳</u>の処理によって運動神経を介して効果器に伝わる場合，その反応を反射という。
+                </p>
+
+                <!-- 問1 -->
+                <div class="border-t border-slate-100 pt-4 space-y-3">
+                    <h3 class="font-bold text-slate-800">問1　下線部アの中枢神経系の記述として最も適当なものを一つ選べ。</h3>
+                    <div class="grid grid-cols-1 gap-2" id="q1-opts">
+                        <button onclick="answerQ(1, 1)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm">① 間脳には眼球運動や瞳孔反射の中枢がある。</button>
+                        <button onclick="answerQ(1, 2)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm">② 筋肉運動の調節やからだの平衡を保つ中枢があるのは小脳である。</button>
+                        <button onclick="answerQ(1, 3)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm">③ 延髄は視床と視床下部からなり，視床下部には自律神経系や内分泌系の中枢がある。</button>
+                        <button onclick="answerQ(1, 4)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm">④ 中脳には，呼吸運動や心臓拍動の中枢がある。</button>
+                        <button onclick="answerQ(1, 5)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm">⑤ 大脳は大脳皮質と大脳髄質からなり，本能的な行動は大脳髄質のはたらきによる。</button>
+                    </div>
+                    <div id="q1-fb" class="hidden p-4 rounded-xl text-sm"></div>
+                </div>
+
+                <!-- 問2 -->
+                <div class="border-t border-slate-100 pt-4 space-y-3">
+                    <h3 class="font-bold text-slate-800">問2　下線部イに関して，腹根はどのような種類の神経細胞の軸索（神経繊維）を含むか。</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="q2-opts">
+                        <button onclick="answerQ(2, 1)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm">① 感覚神経細胞の軸索</button>
+                        <button onclick="answerQ(2, 2)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm">② 運動神経細胞の軸索</button>
+                        <button onclick="answerQ(2, 3)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm">③ 脳神経細胞の軸索</button>
+                    </div>
+                    <div id="q2-fb" class="hidden p-4 rounded-xl text-sm"></div>
+                </div>
+
+                <!-- 問3 -->
+                <div class="border-t border-slate-100 pt-4 space-y-3">
+                    <h3 class="font-bold text-slate-800">問3　図2の a, b または図3の c, d の部位をそれぞれ刺激したとき，Rの部分に興奮が伝わるもののすべてを含むものを一つ選べ。</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="q3-opts">
+                        <button onclick="answerQ(3, 1)" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm font-bold">① a, c</button>
+                        <button onclick="answerQ(3, 2)" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm font-bold">② a, d</button>
+                        <button onclick="answerQ(3, 3)" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm font-bold">③ b, c</button>
+                        <button onclick="answerQ(3, 4)" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm font-bold">④ b, d</button>
+                        <button onclick="answerQ(3, 5)" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm font-bold">⑤ a, b, c</button>
+                        <button onclick="answerQ(3, 6)" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm font-bold">⑥ a, b, d</button>
+                        <button onclick="answerQ(3, 7)" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm font-bold">⑦ a, c, d</button>
+                        <button onclick="answerQ(3, 8)" class="touch-btn p-3 rounded-xl border-2 border-slate-200 hover:border-indigo-400 text-sm font-bold">⑧ b, c, d</button>
+                    </div>
+                    <div id="q3-fb" class="hidden p-4 rounded-xl text-sm"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-6 py-5 bg-slate-900 text-slate-400 text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <a href="index.html" class="touch-btn inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg">🏠 ポータルへ戻る</a>
+            <p>高校生物 進学補習シミュレーター（Lv39：58. 情報の統合）</p>
+        </div>
+    </footer>
+
+    <script>
+        /* --- Tab Switching --- */
+        let currentTab = 'reflex';
+        function switchTab(tab) {
+            currentTab = tab;
+            ['reflex', 'cut', 'quiz'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-btn-' + t);
+                btn.className = t === tab
+                    ? 'touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-sm whitespace-nowrap'
+                    : 'touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap';
+            });
+            if (tab === 'reflex') resizeCanvas(reflexCanvas);
+            if (tab === 'cut') resizeCanvas(cutCanvas);
+        }
+
+        function resizeCanvas(canvas) {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+        }
+
+        /* --- Brain Parts Data (Tab 1) --- */
+        const brainParts = {
+            cerebrum: {
+                title: '🧠 大脳（大脳皮質・大脳髄質）',
+                badge: '随意運動・感覚・思考・本能',
+                points: [
+                    '<strong>大脳皮質（外側・灰白質）</strong>：感覚・随意運動・言語・思考・記憶の中枢。',
+                    '<strong>辺縁皮質（大脳皮質の内側部／大脳辺縁系）</strong>：怒り・恐れ・食欲・性欲などの<strong>本能的な行動</strong>や情動の中枢。（※問1⑤の引っかけ注意：髄質ではない！）',
+                    '<strong>大脳髄質（内側・白質）</strong>：神経繊維の連絡路。'
+                ]
+            },
+            diencephalon: {
+                title: '🌡️ 間脳（視床・視床下部）',
+                badge: '自律神経系・内分泌系の中枢',
+                points: [
+                    '<strong>視床</strong>：嗅覚以外の感覚情報を大脳皮質へ中継。',
+                    '<strong>視床下部</strong>：<strong>自律神経系・内分泌系（ホルモン）の最高中枢</strong>。体温・血糖値・浸透圧など恒常性を維持。（※問1③はこれを延髄と誤記）'
+                ]
+            },
+            midbrain: {
+                title: '👁️ 中脳',
+                badge: '眼球運動・瞳孔反射・姿勢保持',
+                points: [
+                    '<strong>眼球運動・瞳孔反射</strong>の中枢。（※問1①の引っかけ注意：間脳ではない！）',
+                    '<strong>姿勢の保持</strong>（からだのバランス・起きなおり反射）の中枢。'
+                ]
+            },
+            cerebellum: {
+                title: '🤸 小脳',
+                badge: '問1 正解②！ 筋肉運動調節・平衡',
+                points: [
+                    '<strong>筋肉運動の調節</strong>（なめらかな動き）と<strong>からだの平衡を保つ</strong>中枢。',
+                    '大脳からの運動指令を微調整し、自転車に乗るなどの運動記憶にも関わる。'
+                ]
+            },
+            medulla: {
+                title: '🫁 延髄',
+                badge: '生命維持（呼吸・心拍）・嚥下・咳',
+                points: [
+                    '<strong>呼吸運動・心臓拍動・血管運動</strong>など生命維持の中枢。（※問1④の引っかけ注意：中脳ではない！）',
+                    'だ液分泌・嚥下（飲み込み）・せき・くしゃみ・嘔吐の反射中枢。大脳との連絡路の<strong>神経交差</strong>もここで起きる。'
+                ]
+            },
+            spinal: {
+                title: '⚡ 脊髄',
+                badge: '問2・3の舞台！ 反射弓＆連絡路',
+                points: [
+                    '<strong>背根</strong>（背中側）から感覚神経の軸索が入り、<strong>腹根</strong>（お腹側）から運動神経の軸索が出る。',
+                    '膝蓋腱反射・屈筋反射・排便/排尿・発汗などの反射中枢。',
+                    '内側は細胞体が集まる<strong>灰白質</strong>（H字型）、外側は軸索が集まる<strong>白質</strong>（大脳と逆！）。'
+                ]
+            }
+        };
+
+        function selectBrainPart(key) {
+            document.querySelectorAll('.brain-btn').forEach(b => {
+                const active = b.dataset.part === key;
+                b.className = active
+                    ? 'brain-btn touch-btn text-left p-2.5 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-900 font-bold text-xs sm:text-sm'
+                    : 'brain-btn touch-btn text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm';
+            });
+            const d = brainParts[key];
+            document.getElementById('brain-detail-card').innerHTML = `
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 class="font-black text-indigo-900 text-base">${d.title}</h3>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${d.badge}</span>
+                </div>
+                <ul class="space-y-1.5 list-disc pl-5 text-slate-700 text-xs sm:text-sm leading-relaxed">
+                    ${d.points.map(p => `<li>${p}</li>`).join('')}
+                </ul>
+            `;
+        }
+        selectBrainPart('cerebellum');
+
+        /* --- Tab 1 Canvas: Reflex Arc & Brain Pathway --- */
+        const reflexCanvas = document.getElementById('reflexCanvas');
+        const rCtx = reflexCanvas.getContext('2d');
+        let reflexAnim = { active: false, type: 'flexor', t: 0, reflexDone: false, brainDone: false };
+
+        function triggerReflex(type) {
+            reflexAnim = { active: true, type, t: 0, reflexDone: false, brainDone: false };
+            document.getElementById('reflex-timer-badge').textContent = type === 'flexor' ? '🔥 屈筋反射（介在神経あり）' : '🔨 膝蓋腱反射（介在神経なし）';
+            document.getElementById('stat-reflex-time').textContent = '伝達中...';
+            document.getElementById('stat-brain-time').textContent = '上行中...';
+            document.getElementById('stat-reflex-route').textContent = type === 'flexor'
+                ? '温点→感覚神経→介在神経→運動神経→筋肉'
+                : '筋紡錘→感覚神経→(直接シナプス)→運動神経→筋肉';
+        }
+
+        function resetReflex() {
+            reflexAnim = { active: false, type: 'flexor', t: 0, reflexDone: false, brainDone: false };
+            document.getElementById('reflex-timer-badge').textContent = '待機中';
+            document.getElementById('stat-reflex-time').textContent = '未計測';
+            document.getElementById('stat-brain-time').textContent = '未計測';
+        }
+
+        function drawReflexScene() {
+            resizeCanvasIfNeeded(reflexCanvas);
+            const w = reflexCanvas.width;
+            const h = reflexCanvas.height;
+            const dpr = window.devicePixelRatio || 1;
+            const cw = w / dpr, ch = h / dpr;
+            rCtx.save();
+            rCtx.scale(dpr, dpr);
+            rCtx.clearRect(0, 0, cw, ch);
+
+            // Background grid
+            rCtx.strokeStyle = 'rgba(148,163,184,0.08)';
+            rCtx.lineWidth = 1;
+            for (let x = 0; x < cw; x += 28) { rCtx.beginPath(); rCtx.moveTo(x, 0); rCtx.lineTo(x, ch); rCtx.stroke(); }
+            for (let y = 0; y < ch; y += 28) { rCtx.beginPath(); rCtx.moveTo(0, y); rCtx.lineTo(cw, y); rCtx.stroke(); }
+
+            // Layout coordinates
+            const cx = cw * 0.56;
+            const brainY = ch * 0.18;
+            const medullaY = ch * 0.36;
+            const cordY = ch * 0.67;
+            const recX = cw * 0.14, recY = ch * 0.54;
+            const effX = cw * 0.14, effY = ch * 0.84;
+
+            // Draw Brain silhouette
+            rCtx.fillStyle = 'rgba(99, 102, 241, 0.22)';
+            rCtx.strokeStyle = '#818cf8';
+            rCtx.lineWidth = 2;
+            rCtx.beginPath();
+            rCtx.ellipse(cx, brainY, 72, 38, 0, 0, Math.PI * 2);
+            rCtx.fill(); rCtx.stroke();
+            rCtx.fillStyle = '#e0e7ff';
+            rCtx.font = 'bold 12px sans-serif';
+            rCtx.textAlign = 'center';
+            rCtx.fillText('大脳（感覚中枢）', cx, brainY - 4);
+            rCtx.fillStyle = '#94a3b8';
+            rCtx.font = '10px sans-serif';
+            rCtx.fillText('「熱い！／叩かれた！」と認識', cx, brainY + 13);
+
+            // Medulla
+            rCtx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+            rCtx.strokeStyle = '#38bdf8';
+            rCtx.beginPath();
+            rCtx.roundRect(cx - 48, medullaY - 14, 96, 28, 8);
+            rCtx.fill(); rCtx.stroke();
+            rCtx.fillStyle = '#bae6fd';
+            rCtx.font = 'bold 11px sans-serif';
+            rCtx.fillText('延髄（神経交差）', cx, medullaY + 4);
+
+            // Spinal cord cross-section box
+            rCtx.fillStyle = 'rgba(241, 245, 249, 0.1)';
+            rCtx.strokeStyle = '#cbd5e1';
+            rCtx.beginPath();
+            rCtx.ellipse(cx + 30, cordY, 96, 56, 0, 0, Math.PI * 2);
+            rCtx.fill(); rCtx.stroke();
+
+            // Gray matter H-shape
+            rCtx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+            rCtx.beginPath();
+            rCtx.roundRect(cx - 8, cordY - 30, 76, 60, 14);
+            rCtx.fill();
+            rCtx.fillStyle = '#e2e8f0';
+            rCtx.font = 'bold 11px sans-serif';
+            rCtx.fillText('脊髄（灰白質）', cx + 30, cordY + 44);
+
+            // Labels 背側 / 腹側
+            rCtx.fillStyle = '#94a3b8';
+            rCtx.font = '10px sans-serif';
+            rCtx.fillText('↑ 背側（背根）', cx + 30, cordY - 62);
+            rCtx.fillText('↓ 腹側（腹根）', cx + 30, cordY + 70);
+
+            // Sensory path (1): Receptor -> Dorsal Root -> Cord
+            const p1Start = { x: recX + 34, y: recY };
+            const p1Mid = { x: cx - 35, y: cordY - 25 };
+            const p1End = { x: cx + 12, y: cordY - 14 };
+            drawNeuronLine(rCtx, [p1Start, p1Mid, p1End], '#38bdf8', '1 感覚神経');
+
+            // Interneuron (2) if flexor
+            const p2End = { x: cx + 18, y: cordY + 14 };
+            if (reflexAnim.type === 'flexor') {
+                drawNeuronLine(rCtx, [p1End, { x: cx + 24, y: cordY }, p2End], '#facc15', '2 介在神経');
+            } else {
+                // Direct synapse
+                rCtx.strokeStyle = '#facc15';
+                rCtx.setLineDash([4, 3]);
+                rCtx.beginPath(); rCtx.moveTo(p1End.x, p1End.y); rCtx.lineTo(p2End.x, p2End.y); rCtx.stroke();
+                rCtx.setLineDash([]);
+                rCtx.fillStyle = '#fde047';
+                rCtx.font = '10px sans-serif';
+                rCtx.fillText('直接シナプス', cx + 56, cordY + 2);
+            }
+
+            // Motor path (3): Ventral Root -> Effector
+            const p3Mid = { x: cx - 35, y: cordY + 26 };
+            const p3End = { x: effX + 36, y: effY };
+            drawNeuronLine(rCtx, [p2End, p3Mid, p3End], '#fb7185', '3 運動神経');
+
+            // Ascending Brain path (4): Cord -> Medulla cross -> Brain
+            const p4Pts = [p1End, { x: cx + 6, y: medullaY + 10 }, { x: cx - 10, y: medullaY - 10 }, { x: cx - 14, y: brainY + 24 }];
+            drawNeuronLine(rCtx, p4Pts, '#a78bfa', '4 上行路');
+
+            // Receptor & Effector Boxes
+            const contracted = reflexAnim.active && reflexAnim.reflexDone;
+            rCtx.fillStyle = '#0f172a'; rCtx.strokeStyle = '#38bdf8'; rCtx.lineWidth = 2;
+            rCtx.beginPath(); rCtx.roundRect(recX - 36, recY - 22, 72, 44, 10); rCtx.fill(); rCtx.stroke();
+            rCtx.fillStyle = '#e0f2fe'; rCtx.font = 'bold 11px sans-serif';
+            rCtx.fillText(reflexAnim.type === 'flexor' ? '🔥 温点' : '🔨 筋紡錘', recX, recY - 2);
+            rCtx.font = '10px sans-serif'; rCtx.fillStyle = '#7dd3fc';
+            rCtx.fillText('受容器', recX, recY + 13);
+
+            rCtx.fillStyle = contracted ? '#881337' : '#0f172a';
+            rCtx.strokeStyle = contracted ? '#f43f5e' : '#fb7185';
+            rCtx.beginPath(); rCtx.roundRect(effX - 36, effY - 22, 72, 44, 10); rCtx.fill(); rCtx.stroke();
+            rCtx.fillStyle = '#ffe4e6'; rCtx.font = 'bold 11px sans-serif';
+            rCtx.fillText(contracted ? '💪 収縮!!' : '💪 筋肉', effX, effY - 2);
+            rCtx.font = '10px sans-serif'; rCtx.fillStyle = '#fda4af';
+            rCtx.fillText(contracted ? '反射完了!' : '効果器', effX, effY + 13);
+
+            // Animate pulses
+            if (reflexAnim.active) {
+                reflexAnim.t += 0.014;
+                const t = reflexAnim.t;
+                const leg1Dur = 0.35;
+                const interDur = reflexAnim.type === 'flexor' ? 0.14 : 0.04;
+                const leg3Dur = 0.35;
+                const reflexTotal = leg1Dur + interDur + leg3Dur;
+                const brainTotal = leg1Dur + 0.95;
+
+                // Impulse on Sensory (1)
+                if (t <= leg1Dur) {
+                    drawPulseAlong(rCtx, [p1Start, p1Mid, p1End], t / leg1Dur, '#38bdf8');
+                }
+                // Impulse on Interneuron (2)
+                if (t > leg1Dur && t <= leg1Dur + interDur) {
+                    drawPulseAlong(rCtx, [p1End, p2End], (t - leg1Dur) / interDur, '#facc15');
+                }
+                // Impulse on Motor (3)
+                if (t > leg1Dur + interDur && t <= reflexTotal) {
+                    drawPulseAlong(rCtx, [p2End, p3Mid, p3End], (t - leg1Dur - interDur) / leg3Dur, '#fb7185');
+                }
+                if (t >= reflexTotal && !reflexAnim.reflexDone) {
+                    reflexAnim.reflexDone = true;
+                    const ms = reflexAnim.type === 'flexor' ? '約 45 ms（大脳より先!）' : '約 25 ms（超高速!）';
+                    document.getElementById('stat-reflex-time').textContent = ms;
+                }
+
+                // Impulse ascending to Brain (4)
+                if (t > leg1Dur && t <= brainTotal) {
+                    drawPulseAlong(rCtx, p4Pts, (t - leg1Dur) / (brainTotal - leg1Dur), '#c084fc');
+                }
+                if (t >= brainTotal && !reflexAnim.brainDone) {
+                    reflexAnim.brainDone = true;
+                    document.getElementById('stat-brain-time').textContent = '約 220 ms（反射の後に気づく）';
+                }
+            }
+
+            rCtx.restore();
+            requestAnimationFrame(drawReflexScene);
+        }
+
+        function drawNeuronLine(ctx, pts, color, label) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.stroke();
+            if (label) {
+                const mid = pts[Math.floor(pts.length / 2)];
+                ctx.fillStyle = color;
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(label, mid.x - 16, mid.y - 8);
+            }
+        }
+
+        function drawPulseAlong(ctx, pts, prog, color) {
+            const p = Math.max(0, Math.min(1, prog));
+            let totalLen = 0;
+            const segs = [];
+            for (let i = 0; i < pts.length - 1; i++) {
+                const d = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+                segs.push(d);
+                totalLen += d;
+            }
+            let target = p * totalLen;
+            for (let i = 0; i < segs.length; i++) {
+                if (target <= segs[i] || i === segs.length - 1) {
+                    const r = segs[i] ? target / segs[i] : 0;
+                    const x = pts[i].x + (pts[i + 1].x - pts[i].x) * r;
+                    const y = pts[i].y + (pts[i + 1].y - pts[i].y) * r;
+                    ctx.save();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.shadowColor = color;
+                    ctx.shadowBlur = 14;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                    break;
+                }
+                target -= segs[i];
+            }
+        }
+
+        function resizeCanvasIfNeeded(canvas) {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const tw = Math.floor(rect.width * dpr);
+            const th = Math.floor(rect.height * dpr);
+            if (tw > 0 && th > 0 && (canvas.width !== tw || canvas.height !== th)) {
+                canvas.width = tw;
+                canvas.height = th;
+            }
+        }
+
+        /* --- Tab 2: Spinal Cut Experiment (図1, 図2, 図3) --- */
+        const cutCanvas = document.getElementById('cutCanvas');
+        const cCtx = cutCanvas.getContext('2d');
+        let cutMode = 'ab'; // 'none' | 'ab' | 'cd'
+        let cutPulse = null; // { stim: 'a'|'b'|'c'|'d'|'dorsal'|'ventral', t: 0, reachedR: false }
+
+        function setCutMode(mode) {
+            cutMode = mode;
+            cutPulse = null;
+            ['none', 'ab', 'cd'].forEach(m => {
+                const btn = document.getElementById('cut-mode-' + m);
+                btn.className = m === mode
+                    ? 'touch-btn px-3 py-2 rounded-xl border-2 border-indigo-600 font-bold text-xs sm:text-sm bg-indigo-50 text-indigo-800'
+                    : 'touch-btn px-3 py-2 rounded-xl border-2 border-slate-200 font-bold text-xs sm:text-sm bg-white text-slate-700';
+            });
+            const stimBox = document.getElementById('stim-buttons');
+            if (mode === 'none') {
+                stimBox.innerHTML = `
+                    <button onclick="stimulateCut('dorsal')" class="touch-btn col-span-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl py-2.5 text-sm">⚡ 背根（感覚神経）を刺激</button>
+                    <button onclick="stimulateCut('ventral')" class="touch-btn col-span-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl py-2.5 text-sm">⚡ 腹根（運動神経）を刺激</button>
+                `;
+            } else if (mode === 'ab') {
+                stimBox.innerHTML = `
+                    <button onclick="stimulateCut('a')" class="touch-btn col-span-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl py-2.5 text-sm">⚡ 部位 a を刺激（切断の内側）</button>
+                    <button onclick="stimulateCut('b')" class="touch-btn col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl py-2.5 text-sm">⚡ 部位 b を刺激（切断のR側）</button>
+                `;
+            } else {
+                stimBox.innerHTML = `
+                    <button onclick="stimulateCut('c')" class="touch-btn col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl py-2.5 text-sm">⚡ 部位 c を刺激（切断の脊髄側）</button>
+                    <button onclick="stimulateCut('d')" class="touch-btn col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl py-2.5 text-sm">⚡ 部位 d を刺激（切断のR側）</button>
+                `;
+            }
+        }
+
+        function stimulateCut(stim) {
+            cutPulse = { stim, t: 0, resolved: false };
+            document.getElementById('cut-result-pill').textContent = `刺激 [${stim}] 伝導中...`;
+            document.getElementById('cut-result-pill').className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300';
+        }
+
+        function drawCutScene() {
+            resizeCanvasIfNeeded(cutCanvas);
+            const dpr = window.devicePixelRatio || 1;
+            const cw = cutCanvas.width / dpr, ch = cutCanvas.height / dpr;
+            if (!cw || !ch) { requestAnimationFrame(drawCutScene); return; }
+            cCtx.save();
+            cCtx.scale(dpr, dpr);
+            cCtx.clearRect(0, 0, cw, ch);
+
+            // Spinal cord oval on the left
+            const sx = cw * 0.24, sy = ch * 0.52;
+            cCtx.fillStyle = 'rgba(241, 245, 249, 0.1)';
+            cCtx.strokeStyle = '#94a3b8';
+            cCtx.lineWidth = 2;
+            cCtx.beginPath();
+            cCtx.ellipse(sx, sy, 105, 86, 0, 0, Math.PI * 2);
+            cCtx.fill(); cCtx.stroke();
+
+            // Gray matter butterfly
+            cCtx.fillStyle = 'rgba(148, 163, 184, 0.3)';
+            cCtx.beginPath();
+            cCtx.roundRect(sx - 44, sy - 46, 88, 92, 22);
+            cCtx.fill();
+
+            cCtx.fillStyle = '#cbd5e1'; cCtx.font = 'bold 12px sans-serif'; cCtx.textAlign = 'center';
+            cCtx.fillText('背根（感覚神経）↑', sx + 140, sy - 92);
+            cCtx.fillText('腹根（運動神経）↓', sx + 140, sy + 104);
+
+            // Key points matching exam figure
+            const rx = cw * 0.85, ry = sy; // R side
+            const sensSynapse = { x: sx + 12, y: sy - 20 };
+            const motorSoma = { x: sx + 14, y: sy + 20 };
+            const sensSoma = { x: cw * 0.56, y: sy - 58 };
+            const dorsalMid = { x: cw * 0.44, y: sy - 64 };
+            const ventralMid = { x: cw * 0.44, y: sy + 64 };
+            const mergeTop = { x: rx - 24, y: sy - 24 };
+            const mergeBot = { x: rx - 24, y: sy + 24 };
+            const rPoint = { x: rx, y: ry };
+
+            // Draw Sensory Neuron (Dorsal)
+            cCtx.strokeStyle = '#38bdf8'; cCtx.lineWidth = 4;
+            cCtx.beginPath();
+            cCtx.moveTo(sensSynapse.x, sensSynapse.y);
+            cCtx.lineTo(dorsalMid.x, dorsalMid.y);
+            cCtx.lineTo(sensSoma.x, sensSoma.y);
+            cCtx.lineTo(mergeTop.x, mergeTop.y);
+            cCtx.lineTo(rPoint.x, rPoint.y);
+            cCtx.stroke();
+
+            // Sensory soma (ganglion)
+            cCtx.fillStyle = '#0ea5e9'; cCtx.strokeStyle = '#e0f2fe'; cCtx.lineWidth = 2;
+            cCtx.beginPath(); cCtx.arc(sensSoma.x, sensSoma.y, 11, 0, Math.PI * 2); cCtx.fill(); cCtx.stroke();
+            cCtx.fillStyle = '#bae6fd'; cCtx.font = '10px sans-serif';
+            cCtx.fillText('感覚神経の細胞体', sensSoma.x, sensSoma.y - 18);
+
+            // Sensory axon terminal arrow -> Motor soma (One-way synapse!)
+            cCtx.strokeStyle = '#facc15'; cCtx.lineWidth = 3;
+            cCtx.beginPath(); cCtx.moveTo(sensSynapse.x, sensSynapse.y); cCtx.lineTo(motorSoma.x, motorSoma.y - 11); cCtx.stroke();
+            cCtx.fillStyle = '#facc15';
+            cCtx.beginPath();
+            cCtx.moveTo(motorSoma.x, motorSoma.y - 11);
+            cCtx.lineTo(motorSoma.x - 5, motorSoma.y - 19);
+            cCtx.lineTo(motorSoma.x + 5, motorSoma.y - 19);
+            cCtx.fill();
+            cCtx.font = 'bold 10px sans-serif'; cCtx.textAlign = 'left';
+            cCtx.fillText('シナプス(↓一方向のみ)', sensSynapse.x + 12, sy + 2);
+
+            // Draw Motor Neuron (Ventral)
+            cCtx.strokeStyle = '#fb7185'; cCtx.lineWidth = 4;
+            cCtx.beginPath();
+            cCtx.moveTo(motorSoma.x, motorSoma.y);
+            cCtx.lineTo(ventralMid.x, ventralMid.y);
+            cCtx.lineTo(mergeBot.x, mergeBot.y);
+            cCtx.lineTo(rPoint.x, rPoint.y);
+            cCtx.stroke();
+
+            // Motor soma inside gray matter
+            cCtx.fillStyle = '#e11d48'; cCtx.strokeStyle = '#ffe4e6'; cCtx.lineWidth = 2;
+            cCtx.beginPath(); cCtx.arc(motorSoma.x, motorSoma.y, 11, 0, Math.PI * 2); cCtx.fill(); cCtx.stroke();
+            cCtx.fillStyle = '#fecdd3'; cCtx.font = '10px sans-serif'; cCtx.textAlign = 'center';
+            cCtx.fillText('運動神経の細胞体', motorSoma.x - 10, motorSoma.y + 25);
+
+            // R point marker
+            const rHit = cutPulse && cutPulse.resolved && cutPulse.reachesR;
+            cCtx.fillStyle = rHit ? '#10b981' : '#1e293b';
+            cCtx.strokeStyle = rHit ? '#34d399' : '#94a3b8';
+            cCtx.lineWidth = 3;
+            cCtx.beginPath(); cCtx.arc(rPoint.x, rPoint.y, 18, 0, Math.PI * 2); cCtx.fill(); cCtx.stroke();
+            cCtx.fillStyle = '#ffffff'; cCtx.font = 'bold 14px sans-serif';
+            cCtx.fillText('R', rPoint.x, rPoint.y + 5);
+
+            // Cut Gaps & Labels (a,b or c,d)
+            const cutX = cw * 0.49;
+            if (cutMode === 'ab') {
+                drawCutGap(cCtx, cutX, sy + 64, 'a', 'b');
+            } else if (cutMode === 'cd') {
+                drawCutGap(cCtx, cutX, sy - 61, 'c', 'd');
+            }
+
+            // Animate Pulse
+            if (cutPulse) {
+                cutPulse.t += 0.018;
+                const t = cutPulse.t;
+                const cutPos = cutMode === 'ab' ? { x: cutX, y: sy + 64 } : { x: cutX, y: sy - 61 };
+
+                if (cutPulse.stim === 'a') {
+                    // Two-way along ventral proximal segment: right stops at cut, left goes to motor soma and hits one-way synapse barrier!
+                    drawPulseAlong(cCtx, [{ x: cutX - 24, y: sy + 62 }, { x: cutX - 6, y: sy + 64 }], Math.min(1, t * 2), '#fb7185');
+                    drawPulseAlong(cCtx, [{ x: cutX - 24, y: sy + 62 }, motorSoma], Math.min(1, t * 1.4), '#fb7185');
+                    if (t > 0.75) {
+                        cCtx.fillStyle = '#f43f5e'; cCtx.font = 'bold 12px sans-serif';
+                        cCtx.fillText('⛔ シナプス逆行不可!', motorSoma.x + 20, sy - 4);
+                        finishCutPulse(false, 'a', '運動神経細胞体までは伝わるが、シナプスを逆行できないため感覚神経にもRにも伝わらない！');
+                    }
+                } else if (cutPulse.stim === 'b') {
+                    // Both ways: left stops at cut, right travels cleanly to R!
+                    drawPulseAlong(cCtx, [{ x: cutX + 24, y: sy + 62 }, { x: cutX + 6, y: sy + 64 }], Math.min(1, t * 2), '#34d399');
+                    drawPulseAlong(cCtx, [{ x: cutX + 24, y: sy + 62 }, mergeBot, rPoint], Math.min(1, t * 1.25), '#34d399');
+                    if (t >= 0.8) finishCutPulse(true, 'b', 'bからの興奮は切断されていない右側の運動神経を通って、そのまま R に伝わる！');
+                } else if (cutPulse.stim === 'c') {
+                    // Both ways: right stops at cut, left goes to sensory synapse -> crosses to motor -> ventral -> R!
+                    drawPulseAlong(cCtx, [{ x: cutX - 24, y: sy - 62 }, { x: cutX - 6, y: sy - 64 }], Math.min(1, t * 2), '#38bdf8');
+                    drawPulseAlong(cCtx, [{ x: cutX - 24, y: sy - 62 }, sensSynapse, motorSoma, ventralMid, mergeBot, rPoint], Math.min(1, t * 0.85), '#34d399');
+                    if (t >= 1.18) finishCutPulse(true, 'c', 'cからの興奮は背根を左へ進み、シナプスを通過して運動神経へ伝わり、腹根を通って R に伝わる！');
+                } else if (cutPulse.stim === 'd') {
+                    // Both ways: left stops at cut, right goes through sensory soma -> R!
+                    drawPulseAlong(cCtx, [{ x: cutX + 24, y: sy - 61 }, { x: cutX + 6, y: sy - 61 }], Math.min(1, t * 2), '#38bdf8');
+                    drawPulseAlong(cCtx, [{ x: cutX + 24, y: sy - 61 }, sensSoma, mergeTop, rPoint], Math.min(1, t * 1.25), '#34d399');
+                    if (t >= 0.8) finishCutPulse(true, 'd', 'dからの興奮は切断されていない右側の感覚神経（細胞体を含む）を伝導して R に伝わる！');
+                } else if (cutPulse.stim === 'dorsal') {
+                    drawPulseAlong(cCtx, [dorsalMid, sensSoma, mergeTop, rPoint], Math.min(1, t * 1.2), '#34d399');
+                    drawPulseAlong(cCtx, [dorsalMid, sensSynapse, motorSoma, ventralMid, mergeBot, rPoint], Math.min(1, t * 0.85), '#34d399');
+                    if (t >= 1.18) finishCutPulse(true, 'dorsal', '切断がないため、感覚神経ルートでもシナプス経由の運動神経ルートでも R に伝わる！');
+                } else if (cutPulse.stim === 'ventral') {
+                    drawPulseAlong(cCtx, [ventralMid, mergeBot, rPoint], Math.min(1, t * 1.3), '#34d399');
+                    drawPulseAlong(cCtx, [ventralMid, motorSoma], Math.min(1, t * 1.5), '#fb7185');
+                    if (t >= 0.8) finishCutPulse(true, 'ventral', '腹根からR側へ直接伝導してRに届く（脊髄側はシナプスで逆行停止）。');
+                }
+            }
+
+            cCtx.restore();
+            requestAnimationFrame(drawCutScene);
+        }
+
+        function drawCutGap(ctx, x, y, leftLabel, rightLabel) {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(x - 8, y - 12, 16, 24);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(x - 5, y - 14); ctx.lineTo(x + 5, y + 14); ctx.stroke();
+            ctx.fillStyle = '#fde047'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(leftLabel, x - 24, y - 16);
+            ctx.fillText(rightLabel, x + 24, y - 16);
+            ctx.fillStyle = '#f87171'; ctx.font = 'bold 10px sans-serif';
+            ctx.fillText('✂ 切断', x, y - 20);
+        }
+
+        function finishCutPulse(reachesR, stim, msg) {
+            cutPulse.reachesR = reachesR;
+            if (cutPulse.resolved) return;
+            cutPulse.resolved = true;
+
+            const pill = document.getElementById('cut-result-pill');
+            pill.textContent = reachesR ? `✅ [${stim}] Rに興奮が伝わった！` : `❌ [${stim}] Rに興奮は伝わらない`;
+            pill.className = reachesR
+                ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300'
+                : 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300';
+
+            document.getElementById('cut-explanation').innerHTML = `<strong>【結果：刺激 ${stim}】</strong><br>${msg}`;
+            const cell = document.getElementById('rec-' + stim);
+            if (cell) {
+                cell.textContent = reachesR ? '⭕ 伝わる' : '❌ 伝わらない';
+                cell.className = reachesR ? 'px-3 py-2 font-bold text-emerald-600' : 'px-3 py-2 font-bold text-rose-600';
+            }
+        }
+
+        /* --- Tab 3: Quiz --- */
+        const quizAnswers = {
+            1: {
+                correct: 2,
+                ok: '⭕ 正解！② 筋肉運動の調節や平衡を保つ中枢は「小脳」です。',
+                ng: '❌ 不正解。中枢神経の対応をタブ①で確認しましょう。',
+                detail: '① 眼球運動・瞳孔反射＝中脳 / ③ 視床・視床下部＝間脳 / ④ 呼吸・心拍＝延髄 / ⑤ 本能的行動＝大脳皮質の辺縁皮質'
+            },
+            2: {
+                correct: 2,
+                ok: '⭕ 正解！② 腹根には「運動神経細胞の軸索」が通っています。',
+                ng: '❌ 不正解。「背根＝感覚、腹根＝運動」を覚えよう！',
+                detail: '背根には感覚神経の軸索があり、灰白質で介在神経または運動神経とシナプスをつくります。'
+            },
+            3: {
+                correct: 8,
+                ok: '⭕ 正解！⑧ b, c, d のすべてで R に興奮が伝わります。',
+                ng: '❌ 不正解。タブ②で実際に a, b, c, d を押して実験してみよう！',
+                detail: 'aは運動神経側への逆行がシナプスで阻まれるため不可。bは直接Rへ、cはシナプスを介して運動神経へ、dは感覚神経の細胞体を通ってRへ伝わります。'
+            }
+        };
+
+        function answerQ(qNum, choice) {
+            const q = quizAnswers[qNum];
+            const fb = document.getElementById('q' + qNum + '-fb');
+            const isOk = choice === q.correct;
+            fb.classList.remove('hidden');
+            fb.className = isOk
+                ? 'p-4 rounded-xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-900'
+                : 'p-4 rounded-xl text-sm bg-rose-50 border border-rose-200 text-rose-900';
+            fb.innerHTML = `<div class="font-bold mb-1">${isOk ? q.ok : q.ng}</div><p class="text-xs leading-relaxed">${q.detail}</p>`;
+        }
+
+        setCutMode('ab');
+        requestAnimationFrame(drawReflexScene);
+        requestAnimationFrame(drawCutScene);
+    </script>
+</body>
+</html>

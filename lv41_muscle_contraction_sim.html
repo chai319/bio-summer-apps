@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【Lv41】59. 筋収縮・滑り説＆分子メカニズム - 高校生物シミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans JP', 'Zen Maru Gothic', sans-serif; touch-action: manipulation; }
+        .touch-btn { min-height: 44px; min-width: 44px; transition: all 0.18s ease; }
+        .touch-btn:active { transform: scale(0.97); }
+        canvas { display: block; width: 100%; height: 100%; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white/95 backdrop-blur sticky top-0 z-40 border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="bg-gradient-to-br from-rose-600 to-orange-500 text-white p-2.5 rounded-xl shadow text-xl">💪</div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2 flex-wrap">
+                        <span class="bg-rose-600 text-white text-xs px-2.5 py-0.5 rounded-full">Lv41</span>
+                        59. 筋収縮（滑り説・Ca²⁺・ATPアーゼ）
+                    </h1>
+                    <p class="text-xs text-slate-500">「フィラメントの長さは不変！」をリアルタイム定規で証明＆分子スイッチ体験</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full md:w-auto overflow-x-auto">
+                <a href="index.html" class="touch-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 flex items-center whitespace-nowrap">🏠 ポータル</a>
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 flex-1 md:flex-none">
+                    <button id="tab-btn-slide" onclick="switchTab('slide')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-rose-600 shadow-sm whitespace-nowrap">① サルコメア滑り説</button>
+                    <button id="tab-btn-mol" onclick="switchTab('mol')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">② 分子スイッチ(Ca²⁺)</button>
+                    <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap">③ 演習問題(問1・2)</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 flex-1">
+        <!-- TAB 1: 滑り説 & 明帯/暗帯 -->
+        <section id="view-slide" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-base">筋原繊維（サルコメア）収縮メーター</h2>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-bold" id="contraction-pct">収縮度: 0%（し緩）</span>
+                    </div>
+                </div>
+
+                <div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="slideCanvas"></canvas>
+                </div>
+
+                <!-- Slider Control -->
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-bold text-slate-600 whitespace-nowrap">し緩 (伸ばす)</span>
+                        <input id="contract-slider" type="range" min="0" max="100" value="0" oninput="onSlideChange(this.value)" class="w-full h-3 bg-slate-200 rounded-lg accent-rose-600 cursor-pointer">
+                        <span class="text-xs font-bold text-rose-700 whitespace-nowrap">最大収縮 (力こぶ!)</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button onclick="setSlidePreset(0)" class="touch-btn px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold">😌 し緩状態 (0%)</button>
+                        <button onclick="setSlidePreset(85)" class="touch-btn px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">💪 収縮状態 (85%)</button>
+                        <button onclick="toggleMisconception('normal')" id="mis-normal" class="touch-btn px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">✅ 正しいモデル(③)</button>
+                        <button onclick="toggleMisconception('trap')" id="mis-trap" class="touch-btn px-3 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">⚠️ 誤解比較モード</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Real-time Length Table -->
+            <div class="lg:col-span-4 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700">問1の決定打</span>
+                        <h3 class="text-lg font-bold text-slate-800 mt-1">どこが縮み、どこが不変？</h3>
+                    </div>
+
+                    <div class="space-y-2 text-xs">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                            <div><strong>サルコメア（Z膜〜Z膜）</strong><div class="text-slate-500">収縮の最小単位</div></div>
+                            <span id="len-sarcomere" class="font-mono font-black text-base text-rose-600">2.60 μm</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex justify-between items-center">
+                            <div><strong>暗帯（A帯）</strong><div class="text-slate-600">ミオシンが存在する幅</div></div>
+                            <span id="len-aband" class="font-mono font-black text-base text-indigo-700">1.60 μm（不変!）</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 flex justify-between items-center">
+                            <div><strong>明帯（I帯）</strong><div class="text-slate-600">アクチンのみ（Z膜両側）</div></div>
+                            <span id="len-iband" class="font-mono font-black text-base text-sky-700">1.00 μm</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between items-center">
+                            <div><strong>両フィラメント自身の長さ</strong><div class="text-slate-600">細い(アクチン) / 太い(ミオシン)</div></div>
+                            <span class="font-mono font-black text-sm text-emerald-700">一切縮まない!</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 leading-relaxed">
+                    <strong>⚠️ 問1のひっかけ見破り術：</strong><br>
+                    • ①はフィラメントが折れ曲がっている → ❌<br>
+                    • ②は太いミオシン自身が短くなっている → ❌<br>
+                    • ④は細いアクチン自身が短くなっている → ❌<br>
+                    • <strong>③だけが両フィラメントの長さ不変で滑り込み（重なり増大）！</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: 分子スイッチ (Ca2+, トロポニン, トロポミオシン, ATPアーゼ) -->
+        <section id="view-mol" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-bold text-slate-800 text-base">筋収縮の分子メカニズム（問2完全対応）</h2>
+                    <span id="mol-state-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-sky-100 text-sky-800">Step 0: し緩時（結合ブロック中）</span>
+                </div>
+
+                <div class="relative w-full aspect-[16/10] bg-slate-950 rounded-xl overflow-hidden border border-slate-800">
+                    <canvas id="molCanvas"></canvas>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button onclick="setMolStep(0)" class="mol-step touch-btn px-3 py-2 rounded-xl border-2 border-sky-500 bg-sky-50 text-sky-900 font-bold text-xs">0. し緩時<br>(ブロック中)</button>
+                    <button onclick="setMolStep(1)" class="mol-step touch-btn px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs">1. 興奮→Ca²⁺放出<br>(筋小胞体から)</button>
+                    <button onclick="setMolStep(2)" class="mol-step touch-btn px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs">2. ATP分解＆滑り<br>(ミオシン頭部)</button>
+                    <button onclick="setMolStep(3)" class="mol-step touch-btn px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs">3. Ca²⁺能動輸送<br>(ATP使い回収)</button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-4 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                    <div class="border-b border-slate-100 pb-2">
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">分子の動き解説</span>
+                        <h3 class="text-lg font-bold text-slate-800 mt-1">今、どのタンパク質が動いた？</h3>
+                    </div>
+                    <div id="mol-desc" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm text-slate-700 leading-relaxed">
+                        <strong>【し緩時】</strong><br>
+                        アクチンフィラメント上にある<strong>トロポミオシン</strong>と<strong>トロポニン</strong>が結合部位をふさいでおり、ミオシン頭部がアクチンと結合するのを妨げています（問2正解②）。
+                    </div>
+                </div>
+
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-900 space-y-1.5">
+                    <div class="font-bold">🔑 問2で絶対間違えない4キーワード</div>
+                    <p>① ATPアーゼとして働くのは<strong>ミオシンの頭部</strong>（アクチンではない）</p>
+                    <p>② し緩時は<strong>トロポミオシン・トロポニン</strong>が結合を阻害</p>
+                    <p>③ 筋小胞体から放出されるのは<strong>Ca²⁺（カルシウムイオン）</strong>（Na⁺ではない）</p>
+                    <p>④ Ca²⁺を筋小胞体に戻すのは<strong>能動輸送</strong>（受動輸送ではない）</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: Quiz -->
+        <section id="view-quiz" class="hidden max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-5">
+                <span class="bg-rose-100 text-rose-800 text-xs font-bold px-3 py-1 rounded-full">問題 59</span>
+                <div>
+                    <h3 class="font-bold text-slate-800 mb-2">問1　筋収縮の模式図として最も適当なものを一つ選べ。</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button onclick="ans59(1,1)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 text-sm">① 細いフィラメントの中央部が折れ曲がって重なる図</button>
+                        <button onclick="ans59(1,2)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 text-sm">② 太いフィラメント（ミオシン）自身の長さが短くなる図</button>
+                        <button onclick="ans59(1,3)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 text-sm">③ 両フィラメントの長さは変わらず、滑り込んでZ膜間が縮む図</button>
+                        <button onclick="ans59(1,4)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 text-sm">④ 細いフィラメント（アクチン）自身の長さが短くなる図</button>
+                    </div>
+                    <div id="q59-1-fb" class="hidden mt-2 p-3.5 rounded-xl text-sm"></div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4">
+                    <h3 class="font-bold text-slate-800 mb-2">問2　筋収縮に関する記述として最も適当なものを一つ選べ。</h3>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="ans59(2,1)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 text-sm">① アクチンの頭部が ATP アーゼとしてはたらき，ATP を分解して筋収縮が起こる。</button>
+                        <button onclick="ans59(2,2)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 text-sm">② し緩時には，アクチンフィラメントにあるトロポミオシンやトロポニンというタンパク質がミオシンフィラメントとアクチンフィラメントとの結合を妨げている。</button>
+                        <button onclick="ans59(2,3)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 text-sm">③ 神経の興奮が伝わると，筋小胞体からナトリウムイオンが放出されてトロポニンと結合する。</button>
+                        <button onclick="ans59(2,4)" class="touch-btn text-left p-3 rounded-xl border-2 border-slate-200 hover:border-rose-400 text-sm">④ 筋小胞体から放出された筋収縮に必要なイオンは，興奮がなくなると受動輸送によって筋小胞体にもどる。</button>
+                    </div>
+                    <div id="q59-2-fb" class="hidden mt-2 p-3.5 rounded-xl text-sm"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-6 py-5 bg-slate-900 text-slate-400 text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <a href="index.html" class="touch-btn inline-flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg">🏠 ポータルへ戻る</a>
+            <p>高校生物 進学補習シミュレーター（Lv41：59. 筋収縮）</p>
+        </div>
+    </footer>
+
+    <script>
+        let contraction = 0; // 0..100
+        let showTrap = false;
+        let molStep = 0;
+        let molTick = 0;
+
+        function switchTab(tab) {
+            ['slide', 'mol', 'quiz'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById('tab-btn-' + t);
+                btn.className = t === tab
+                    ? 'touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-rose-600 shadow-sm whitespace-nowrap'
+                    : 'touch-btn flex-1 md:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap';
+            });
+        }
+
+        function onSlideChange(val) {
+            contraction = Number(val);
+            document.getElementById('contraction-pct').textContent = `収縮度: ${contraction}%${contraction === 0 ? '（し緩）' : contraction >= 80 ? '（強く収縮）' : ''}`;
+            const sarc = (2.60 - (contraction / 100) * 0.80).toFixed(2);
+            const iband = (1.00 - (contraction / 100) * 0.80).toFixed(2);
+            document.getElementById('len-sarcomere').textContent = sarc + ' μm';
+            document.getElementById('len-iband').textContent = iband + ' μm';
+        }
+
+        function setSlidePreset(val) {
+            document.getElementById('contract-slider').value = val;
+            onSlideChange(val);
+        }
+
+        function toggleMisconception(mode) {
+            showTrap = (mode === 'trap');
+            document.getElementById('mis-normal').className = !showTrap
+                ? 'touch-btn px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold'
+                : 'touch-btn px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold';
+            document.getElementById('mis-trap').className = showTrap
+                ? 'touch-btn px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold'
+                : 'touch-btn px-3 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold';
+        }
+
+        const molInfo = [
+            ['Step 0: し緩時（結合ブロック中）', '<strong>【し緩時】</strong><br>アクチンフィラメント上にある<strong>トロポミオシン</strong>と<strong>トロポニン</strong>が結合部位を覆っているため、ミオシン頭部は結合できません（問2正解②）。'],
+            ['Step 1: 神経興奮 → 筋小胞体からCa²⁺放出', '<strong>【カルシウムイオン放出】</strong><br>運動神経の興奮が筋小胞体に伝わると、<strong>Ca²⁺（カルシウムイオン）</strong>が放出されて<strong>トロポニン</strong>と結合します。するとトロポミオシンがずれて結合部位が露出します！'],
+            ['Step 2: ミオシン頭部(ATPアーゼ)がATP分解→滑り込み', '<strong>【ATP分解と首振り運動】</strong><br>露出したアクチンに<strong>ミオシンの頭部</strong>が結合し、自身が持つ<strong>ATPアーゼ</strong>でATPを分解！そのエネルギーで首振り運動をしてアクチンを引き寄せます。'],
+            ['Step 3: 興奮終了 → Ca²⁺が能動輸送で戻る', '<strong>【し緩へ戻る】</strong><br>興奮がなくなると、ATPを使う<strong>能動輸送（Ca²⁺ポンプ）</strong>によってCa²⁺が筋小胞体へ回収され、再びトロポミオシンが結合部位をふさぎます。']
+        ];
+
+        function setMolStep(step) {
+            molStep = step;
+            molTick = 0;
+            document.getElementById('mol-state-pill').textContent = molInfo[step][0];
+            document.getElementById('mol-desc').innerHTML = molInfo[step][1];
+            document.querySelectorAll('.mol-step').forEach((b, i) => {
+                b.className = i === step
+                    ? 'mol-step touch-btn px-3 py-2 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-900 font-bold text-xs'
+                    : 'mol-step touch-btn px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs';
+            });
+        }
+
+        /* --- Slide Canvas --- */
+        const slideCanvas = document.getElementById('slideCanvas');
+        const sCtx = slideCanvas.getContext('2d');
+
+        function fitCanvas(c) {
+            const r = c.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const w = Math.floor(r.width * dpr), h = Math.floor(r.height * dpr);
+            if (w > 0 && h > 0 && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; }
+            return { cw: c.width / dpr, ch: c.height / dpr, dpr };
+        }
+
+        function drawSlide() {
+            const { cw, ch, dpr } = fitCanvas(slideCanvas);
+            if (!cw || !ch) { requestAnimationFrame(drawSlide); return; }
+            sCtx.save();
+            sCtx.scale(dpr, dpr);
+            sCtx.clearRect(0, 0, cw, ch);
+
+            const ratio = contraction / 100;
+            const center = cw * 0.5;
+            const zHalf = (cw * 0.38) - ratio * (cw * 0.115);
+            const zLeft = center - zHalf;
+            const zRight = center + zHalf;
+            const actinLen = cw * 0.25;
+            const myosinHalf = cw * 0.22;
+
+            // Band highlights (A-band vs I-band)
+            const aLeft = center - myosinHalf, aRight = center + myosinHalf;
+            sCtx.fillStyle = 'rgba(99, 102, 241, 0.15)';
+            sCtx.fillRect(aLeft, 48, myosinHalf * 2, ch - 110);
+            sCtx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+            sCtx.fillRect(zLeft, 48, Math.max(0, aLeft - zLeft), ch - 110);
+            sCtx.fillRect(aRight, 48, Math.max(0, zRight - aRight), ch - 110);
+
+            // Band ruler labels at top
+            sCtx.fillStyle = '#a5b4fc'; sCtx.font = 'bold 11px sans-serif'; sCtx.textAlign = 'center';
+            sCtx.fillText('← 暗帯（A帯：幅不変!） →', center, 36);
+            if (aLeft - zLeft > 26) {
+                sCtx.fillStyle = '#7dd3fc';
+                sCtx.fillText('明帯', (zLeft + aLeft) / 2, 36);
+                sCtx.fillText('明帯', (aRight + zRight) / 2, 36);
+            }
+
+            // Z membranes
+            sCtx.strokeStyle = '#f8fafc'; sCtx.lineWidth = 5;
+            [zLeft, zRight].forEach(zx => {
+                sCtx.beginPath(); sCtx.moveTo(zx, 56); sCtx.lineTo(zx, ch - 72); sCtx.stroke();
+                sCtx.fillStyle = '#f8fafc'; sCtx.font = 'bold 12px sans-serif';
+                sCtx.fillText('Z膜', zx, ch - 52);
+            });
+
+            // Actin filaments (4 rows)
+            const rows = [82, 122, 162, 202].map(y => (y / 270) * (ch - 40));
+            sCtx.strokeStyle = '#38bdf8'; sCtx.lineWidth = 4;
+            rows.forEach(y => {
+                if (showTrap) {
+                    // Misconception ① comparison: kinked/bent actin
+                    sCtx.strokeStyle = '#fbbf24';
+                    sCtx.beginPath();
+                    sCtx.moveTo(zLeft, y);
+                    sCtx.lineTo(zLeft + actinLen * 0.7, y);
+                    sCtx.lineTo(zLeft + actinLen * 0.8, y + 10);
+                    sCtx.stroke();
+                    sCtx.beginPath();
+                    sCtx.moveTo(zRight, y);
+                    sCtx.lineTo(zRight - actinLen * 0.7, y);
+                    sCtx.lineTo(zRight - actinLen * 0.8, y - 10);
+                    sCtx.stroke();
+                } else {
+                    sCtx.strokeStyle = '#38bdf8';
+                    sCtx.beginPath(); sCtx.moveTo(zLeft, y); sCtx.lineTo(zLeft + actinLen, y); sCtx.stroke();
+                    sCtx.beginPath(); sCtx.moveTo(zRight, y); sCtx.lineTo(zRight - actinLen, y); sCtx.stroke();
+                }
+            });
+
+            // Myosin filaments (between rows, fixed length!)
+            for (let i = 0; i < rows.length - 1; i++) {
+                const my = (rows[i] + rows[i + 1]) / 2;
+                const drawMyoHalf = showTrap ? myosinHalf * (1 - ratio * 0.25) : myosinHalf;
+                sCtx.strokeStyle = showTrap ? '#f87171' : '#fb7185';
+                sCtx.lineWidth = 8;
+                sCtx.beginPath(); sCtx.moveTo(center - drawMyoHalf, my); sCtx.lineTo(center + drawMyoHalf, my); sCtx.stroke();
+                // Myosin heads
+                sCtx.fillStyle = '#fda4af';
+                for (let x = center - drawMyoHalf + 14; x <= center + drawMyoHalf - 14; x += 20) {
+                    if (Math.abs(x - center) < 16) continue;
+                    sCtx.beginPath(); sCtx.arc(x, my - 6, 2.5, 0, Math.PI * 2); sCtx.arc(x, my + 6, 2.5, 0, Math.PI * 2); sCtx.fill();
+                }
+            }
+
+            // Bottom Sarcomere bracket
+            const by = ch - 26;
+            sCtx.strokeStyle = '#34d399'; sCtx.lineWidth = 2;
+            sCtx.beginPath(); sCtx.moveTo(zLeft, by); sCtx.lineTo(zRight, by); sCtx.stroke();
+            sCtx.fillStyle = '#34d399'; sCtx.font = 'bold 12px sans-serif';
+            sCtx.fillText(showTrap ? '⚠️ 誤解例: フィラメント自体が折れ・短縮してしまっている(❌)' : '◀── サルコメア（Z膜間）が短縮！フィラメント自身の長さは不変 ──▶', center, by - 8);
+
+            sCtx.restore();
+            requestAnimationFrame(drawSlide);
+        }
+
+        /* --- Molecular Canvas --- */
+        const molCanvas = document.getElementById('molCanvas');
+        const mCtx = molCanvas.getContext('2d');
+
+        function drawMol() {
+            const { cw, ch, dpr } = fitCanvas(molCanvas);
+            if (!cw || !ch) { requestAnimationFrame(drawMol); return; }
+            molTick += 0.04;
+            mCtx.save();
+            mCtx.scale(dpr, dpr);
+            mCtx.clearRect(0, 0, cw, ch);
+
+            // Sarcoplasmic Reticulum (top)
+            mCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+            mCtx.strokeStyle = '#38bdf8'; mCtx.lineWidth = 2;
+            mCtx.beginPath(); mCtx.roundRect(24, 16, cw - 48, 48, 14); mCtx.fill(); mCtx.stroke();
+            mCtx.fillStyle = '#bae6fd'; mCtx.font = 'bold 12px sans-serif'; mCtx.textAlign = 'center';
+            mCtx.fillText(molStep === 3 ? '筋小胞体（能動輸送で Ca²⁺ を回収中！）' : '筋小胞体（Ca²⁺ 貯蔵タンク）', cw / 2, 44);
+
+            // Actin strand
+            const ay = ch * 0.44;
+            const slideShift = molStep === 2 ? -Math.sin(molTick * 2) * 14 - 14 : 0;
+            mCtx.strokeStyle = '#38bdf8'; mCtx.lineWidth = 14;
+            mCtx.beginPath(); mCtx.moveTo(40 + slideShift, ay); mCtx.lineTo(cw - 40 + slideShift, ay); mCtx.stroke();
+            mCtx.fillStyle = '#e0f2fe'; mCtx.font = 'bold 11px sans-serif';
+            mCtx.fillText('細いフィラメント（アクチン）', cw * 0.22, ay - 22);
+
+            // Tropomyosin shield (covers binding sites in Step 0 and Step 3)
+            const blocked = (molStep === 0 || molStep === 3);
+            const tropoOffset = blocked ? 0 : -14;
+            mCtx.strokeStyle = blocked ? '#facc15' : '#94a3b8';
+            mCtx.lineWidth = 5;
+            mCtx.beginPath(); mCtx.moveTo(60 + slideShift, ay + 10 + tropoOffset); mCtx.lineTo(cw - 60 + slideShift, ay + 10 + tropoOffset); mCtx.stroke();
+            mCtx.fillStyle = '#fde047'; mCtx.font = 'bold 11px sans-serif';
+            mCtx.fillText(blocked ? '🔒 トロポミオシン＆トロポニン（結合をブロック中）' : '🔓 トロポミオシン移動 → 結合部位が露出！', cw * 0.65, ay + 28 + tropoOffset);
+
+            // Troponin + Ca2+
+            [cw * 0.35, cw * 0.65].forEach(tx => {
+                mCtx.fillStyle = '#f59e0b';
+                mCtx.beginPath(); mCtx.arc(tx + slideShift, ay - 8, 10, 0, Math.PI * 2); mCtx.fill();
+                if (molStep === 1 || molStep === 2) {
+                    mCtx.fillStyle = '#34d399';
+                    mCtx.beginPath(); mCtx.arc(tx + slideShift, ay - 22, 6, 0, Math.PI * 2); mCtx.fill();
+                    mCtx.fillStyle = '#6ee7b7'; mCtx.font = 'bold 10px sans-serif';
+                    mCtx.fillText('Ca²⁺結合!', tx + slideShift, ay - 33);
+                }
+            });
+
+            // Falling / returning Ca2+ ions
+            if (molStep === 1 || molStep === 3) {
+                for (let i = 0; i < 6; i++) {
+                    const cx = cw * (0.2 + i * 0.12);
+                    const p = (molTick * 0.8 + i * 0.17) % 1;
+                    const cy = molStep === 1 ? 68 + p * (ay - 90) : (ay - 24) - p * (ay - 90);
+                    mCtx.fillStyle = '#34d399';
+                    mCtx.beginPath(); mCtx.arc(cx, cy, 6, 0, Math.PI * 2); mCtx.fill();
+                }
+            }
+
+            // Myosin filament & ATPase heads (bottom)
+            const my = ch * 0.78;
+            mCtx.strokeStyle = '#fb7185'; mCtx.lineWidth = 22;
+            mCtx.beginPath(); mCtx.moveTo(40, my); mCtx.lineTo(cw - 40, my); mCtx.stroke();
+            mCtx.fillStyle = '#ffe4e6'; mCtx.font = 'bold 12px sans-serif';
+            mCtx.fillText('太いフィラメント（ミオシン）— 頭部が ATP アーゼ！', cw / 2, my + 5);
+
+            // Myosin heads reaching up
+            const headAngle = molStep === 2 ? Math.sin(molTick * 4) * 0.35 : 0;
+            [cw * 0.32, cw * 0.5, cw * 0.68].forEach(hx => {
+                mCtx.save();
+                mCtx.translate(hx, my - 10);
+                mCtx.rotate(headAngle);
+                mCtx.strokeStyle = '#fda4af'; mCtx.lineWidth = 7;
+                mCtx.beginPath(); mCtx.moveTo(0, 0); mCtx.lineTo(0, -(my - ay - 26)); mCtx.stroke();
+                mCtx.fillStyle = molStep === 2 ? '#f43f5e' : '#fda4af';
+                mCtx.beginPath(); mCtx.arc(0, -(my - ay - 26), 10, 0, Math.PI * 2); mCtx.fill();
+                if (molStep === 2) {
+                    mCtx.fillStyle = '#fde047'; mCtx.font = 'bold 10px sans-serif';
+                    mCtx.fillText('⚡ATP分解', 0, -(my - ay - 42));
+                }
+                mCtx.restore();
+            });
+
+            mCtx.restore();
+            requestAnimationFrame(drawMol);
+        }
+
+        function ans59(q, c) {
+            const fb = document.getElementById(`q59-${q}-fb`);
+            fb.classList.remove('hidden');
+            const correct = q === 1 ? 3 : 2;
+            const ok = c === correct;
+            fb.className = ok
+                ? 'mt-2 p-3.5 rounded-xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-900'
+                : 'mt-2 p-3.5 rounded-xl text-sm bg-rose-50 border border-rose-200 text-rose-900';
+            if (q === 1) {
+                fb.innerHTML = `<strong>${ok ? '⭕ 正解！③' : '❌ 不正解'}</strong><br>筋収縮時はアクチン・ミオシン両フィラメント自身の長さは変わらず、重なりが大きくなってサルコメア（Z膜間）と明帯が短くなります。`;
+            } else {
+                fb.innerHTML = `<strong>${ok ? '⭕ 正解！②' : '❌ 不正解'}</strong><br>① ATPアーゼはミオシンの頭部 / ③ 放出されるのは Ca²⁺ / ④ 回収は能動輸送です。`;
+            }
+        }
+
+        requestAnimationFrame(drawSlide);
+        requestAnimationFrame(drawMol);
+    </script>
+</body>
+</html>
