@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>岡山大学農学部 推薦入試 思考支援シミュレーター（鉄板3パターン）</title>
+<style>
+  :root {
+    --bg: #F6F8FA;
+    --card: #FFFFFF;
+    --sub-bg: #F1F5F9;
+    --border: #CBD5E1;
+    --ink: #0F172A;
+    --slate: #475569;
+    --teal: #0D7C66;
+    --teal-soft: #E6F4F1;
+    --blue: #0369A1;
+    --blue-soft: #E0F2FE;
+    --amber: #D97706;
+    --amber-soft: #FEF3C7;
+    --red: #B91C1C;
+    --red-soft: #FEE2E2;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, input, select {
+    font-family: inherit;
+    touch-action: manipulation;
+  }
+  .touch-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .touch-btn:active { transform: scale(0.98); }
+  .touch-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .btn-primary {
+    background: var(--teal);
+    color: #FFFFFF;
+    border-color: var(--teal);
+  }
+  .btn-primary:hover { background: #0A6654; }
+  .btn-blue {
+    background: var(--blue);
+    color: #FFFFFF;
+    border-color: var(--blue);
+  }
+  .btn-blue:hover { background: #075985; }
+  .btn-amber {
+    background: var(--amber);
+    color: #FFFFFF;
+    border-color: var(--amber);
+  }
+  .btn-danger {
+    background: var(--red);
+    color: #FFFFFF;
+    border-color: var(--red);
+  }
+  .btn-active-teal {
+    background: var(--teal-soft);
+    color: var(--teal);
+    border-color: var(--teal);
+  }
+  .btn-active-blue {
+    background: var(--blue-soft);
+    color: var(--blue);
+    border-color: var(--blue);
+  }
+
+  /* Header */
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .header-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title-row h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .subtitle {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--slate);
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .tab-btn {
+    min-height: 46px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--sub-bg);
+    color: var(--slate);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 6px 10px;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .tab-btn.active {
+    background: var(--ink);
+    color: #FFFFFF;
+    border-color: var(--ink);
+  }
+  .tab-sub { display: block; font-size: 11px; font-weight: 500; opacity: 0.85; }
+
+  /* Main Layout */
+  main {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .panel-hidden { display: none !important; }
+  .lab-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .lab-grid {
+      grid-template-columns: 1.15fr 0.85fr;
+    }
+    .title-row h1 { font-size: 20px; }
+    .tab-btn { font-size: 14px; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--sub-bg);
+    color: var(--slate);
+    border: 1px solid var(--border);
+  }
+  .badge-teal { background: var(--teal-soft); color: var(--teal); border-color: #99D5C9; }
+  .badge-blue { background: var(--blue-soft); color: var(--blue); border-color: #BAE6FD; }
+  .badge-amber { background: var(--amber-soft); color: #92400E; border-color: #FDE68A; }
+  .badge-red { background: var(--red-soft); color: var(--red); border-color: #FECACA; }
+
+  .canvas-box {
+    width: 100%;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .seg-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .seg-row .touch-btn { flex: 1 1 auto; }
+
+  /* Slots for Tab 1 */
+  .slots-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 600px) {
+    .slots-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .slot-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--sub-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .slot-card.active {
+    background: #FFFFFF;
+    border-color: var(--teal);
+  }
+  .slot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 13.5px;
+  }
+  .mini-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mini-btn {
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex: 1 1 calc(50% - 3px);
+  }
+  .mini-btn.on {
+    background: var(--teal-soft);
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+  .mini-btn.warn {
+    background: var(--amber-soft);
+    border-color: var(--amber);
+    color: #92400E;
+  }
+
+  /* Feedback & Alert Boxes */
+  .callout {
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    border: 1px solid var(--border);
+    background: var(--sub-bg);
+  }
+  .callout-teal { background: var(--teal-soft); border-color: #99D5C9; color: #064E3B; }
+  .callout-amber { background: var(--amber-soft); border-color: #FCD34D; color: #78350F; }
+  .callout-red { background: var(--red-soft); border-color: #FCA5A5; color: #7F1D1D; }
+  .callout-blue { background: var(--blue-soft); border-color: #7DD3FC; color: #0C4A6E; }
+  .callout h4 { margin: 0 0 6px; font-size: 14px; }
+  .callout p { margin: 4px 0; }
+  .callout ul { margin: 6px 0 0; padding-left: 18px; }
+  .callout li { margin: 3px 0; }
+
+  /* Readout metrics */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  @media (min-width: 520px) {
+    .metrics-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .metrics-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  }
+  .metric-box {
+    background: var(--sub-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .metric-label { font-size: 11.5px; color: var(--slate); font-weight: 600; }
+  .metric-val { font-size: 16px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+
+  /* Slider with - / + steppers */
+  .stepper-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stepper-row input[type="range"] {
+    flex: 1;
+    min-height: 44px;
+    accent-color: var(--teal);
+    cursor: pointer;
+  }
+  .input-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .num-input {
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 15px;
+    font-weight: 700;
+    width: 110px;
+    background: #FFFFFF;
+    color: var(--ink);
+  }
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--slate);
+  }
+
+  /* Data table */
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  th {
+    background: var(--sub-bg);
+    color: var(--ink);
+    text-align: center;
+    font-weight: 700;
+  }
+  td:first-child { text-align: center; font-weight: 700; }
+  tr.row-selected { background: var(--teal-soft); font-weight: 700; }
+
+  /* Footer */
+  footer {
+    max-width: 1220px;
+    margin: 8px auto 24px;
+    padding: 0 16px;
+    font-size: 12px;
+    color: var(--slate);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="title-row">
+      <div>
+        <h1>岡山大学農学部 推薦入試 思考支援シミュレーター</h1>
+        <p class="subtitle">「答えを読む」前に、自分の手で条件・世代・コストを動かして仕組みを確かめる直前ラボ</p>
+      </div>
+      <span class="badge badge-teal">S.L.O.W. 思考支援版</span>
+    </div>
+    <nav class="tabs" aria-label="ラボ切り替え">
+      <button id="tab-btn-1" class="tab-btn active" onclick="switchLab(1)">
+        ① 対照実験ベンチ
+        <span class="tab-sub">第8回・類題1（1要因1変更）</span>
+      </button>
+      <button id="tab-btn-2" class="tab-btn" onclick="switchLab(2)">
+        ② 見えない保因者の海
+        <span class="tab-sub">第9回・類題2（q² → q → 2pq）</span>
+      </button>
+      <button id="tab-btn-3" class="tab-btn" onclick="switchLab(3)">
+        ③ 1歩追加の限界天秤
+        <span class="tab-sub">第10回・類題3（利益と外部費用）</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- =========================================================
+       LAB 1: 対照実験ベンチ
+       ========================================================= -->
+  <section id="lab-1" class="lab-grid">
+    <div class="card">
+      <div class="card-title">
+        <span>実験室：結果と「見分けられるか」の実験台</span>
+        <span id="l1-status-badge" class="badge badge-blue">実験待機中</span>
+      </div>
+
+      <div class="seg-row" role="group" aria-label="実験テーマ選択">
+        <button id="l1-scen-apple" class="touch-btn btn-active-teal" onclick="setL1Scenario('apple')">🍎 第8回：リンゴの褐変</button>
+        <button id="l1-scen-rose" class="touch-btn" onclick="setL1Scenario('rose')">🌹 類題1：切り花延命剤</button>
+      </div>
+
+      <div class="canvas-box">
+        <canvas id="canvas-lab1" width="680" height="390"></canvas>
+      </div>
+
+      <div class="seg-row">
+        <button id="l1-run-btn" class="touch-btn btn-primary" onclick="runL1Experiment()">▶ 実験スタート（結果を観察）</button>
+        <button id="l1-judge-btn" class="touch-btn btn-blue" onclick="judgeL1Design()">🔎 この設計で原因を言い切れるか判定</button>
+      </div>
+
+      <div id="l1-judge-box" class="callout callout-blue">
+        <h4>思考の問いかけ</h4>
+        <p id="l1-prompt-text">下の実験台で区を組み立てて「▶ 実験スタート」を押し、次に「🔎 判定」でその設計に穴がないかチェックしよう。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>ステップ1：仮説の世界（裏の真実）を選ぶ</span>
+        <span class="badge">もし〇〇の世界だったら？</span>
+      </div>
+      <div class="seg-row" id="l1-world-row">
+        <button id="l1-w-A" class="touch-btn btn-active-blue" onclick="setL1World('A')">真実＝要因Aだけ効く</button>
+        <button id="l1-w-B" class="touch-btn" onclick="setL1World('B')">真実＝要因Bだけ効く</button>
+        <button id="l1-w-AB" class="touch-btn" onclick="setL1World('AB')">真実＝相乗効果</button>
+      </div>
+      <p id="l1-world-desc" style="margin:0; font-size:12.5px; color:var(--slate);">
+        仮に「食塩（要因A）だけがPPO酵素を阻害している世界」でも、「水（要因B）の酸素遮断だけが効いている世界」でも、実験設計が甘いと<strong>結果グラフが同じ形</strong>になって見分けられません。
+      </p>
+
+      <div class="card-title" style="margin-top:4px;">
+        <span>ステップ2：比較する実験区を組み立てる（4スロット）</span>
+        <button class="touch-btn" style="min-height:38px; padding:4px 10px; font-size:12px;" onclick="resetL1Slots()">初期2区に戻す</button>
+      </div>
+
+      <div class="slots-grid" id="l1-slots-container"></div>
+
+      <div class="callout" style="font-size:12.5px;">
+        <strong>自分の言葉で書くチェック（O：白紙から構成）</strong>
+        <ul>
+          <li>① 調べたい要因を<strong>1つだけ</strong>変えた単独区を入れたか？</li>
+          <li>② 環境条件（温度／室温など）を全区でそろえたか？</li>
+          <li>③ 「どの区で差が出たら、何が原因と解釈するか」まで言えるか？</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       LAB 2: 見えない保因者の海
+       ========================================================= -->
+  <section id="lab-2" class="lab-grid panel-hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>集団マップ＆パネット面積図</span>
+        <span id="l2-gen-badge" class="badge badge-teal">第 0 世代（初期集団）</span>
+      </div>
+
+      <div class="seg-row">
+        <button id="l2-scen-wagyu" class="touch-btn btn-active-teal" onclick="setL2Scenario('wagyu')">🐄 第9回：和牛 (1/10,000)</button>
+        <button id="l2-scen-dairy" class="touch-btn" onclick="setL2Scenario('dairy')">🥛 類題2：乳牛 (1/2,500)</button>
+        <button id="l2-scen-free" class="touch-btn" onclick="setL2Scenario('free')">🎛 自由探索</button>
+      </div>
+
+      <div class="canvas-box">
+        <canvas id="canvas-lab2" width="680" height="420"></canvas>
+      </div>
+
+      <div class="metrics-grid cols-4">
+        <div class="metric-box">
+          <div class="metric-label">原因遺伝子 q</div>
+          <div id="l2-m-q" class="metric-val">0.010</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">発症 aa (q²)</div>
+          <div id="l2-m-aa" class="metric-val" style="color:var(--red);">0.010%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">保因 Aa (2pq)</div>
+          <div id="l2-m-aa2" class="metric-val" style="color:var(--amber);">?（スキャンで表示）</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">保因 / 発症 比</div>
+          <div id="l2-m-ratio" class="metric-val" style="color:var(--blue);">?</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>思考スイッチ：見えていない保因者を可視化</span>
+      </div>
+
+      <div class="seg-row">
+        <button id="l2-scan-btn" class="touch-btn btn-amber" onclick="toggleL2Scan()">🧬 遺伝子スキャン（保因個体 Aa を可視化）：OFF</button>
+      </div>
+
+      <div id="l2-slider-wrap" class="callout" style="padding:10px 12px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:4px;">
+          <span>遺伝子頻度 q の調整（自由探索）</span>
+          <span id="l2-q-label">q = 0.010</span>
+        </div>
+        <div class="stepper-row">
+          <button class="touch-btn" onclick="stepL2Q(-0.01)" aria-label="qを減らす">−</button>
+          <input id="l2-q-slider" type="range" min="0.005" max="0.30" step="0.005" value="0.01" oninput="onL2Slider(this.value)">
+          <button class="touch-btn" onclick="stepL2Q(0.01)" aria-label="qを増やす">+</button>
+        </div>
+      </div>
+
+      <div class="callout callout-blue">
+        <h4>思考実験：発症個体（aa）だけを毎世代すべて除いたら？</h4>
+        <p style="font-size:12.5px;">「病気の個体（赤）を繁殖から除けば、原因遺伝子はすぐ消えるはず」か、次世代へ進めて確かめよう。</p>
+        <div class="seg-row" style="margin-top:8px;">
+          <button class="touch-btn btn-blue" onclick="advanceL2Gen(1)">🚫 aa を除いて +1世代</button>
+          <button class="touch-btn" onclick="advanceL2Gen(5)">⏩ +5世代進める</button>
+          <button class="touch-btn" onclick="resetL2Gen()">↺ 0世代へ戻す</button>
+        </div>
+        <p id="l2-cull-msg" style="margin-top:8px; font-size:12.5px; font-weight:700;"></p>
+      </div>
+
+      <div class="callout" style="background:#FFFFFF;">
+        <h4>自力検算チェッカー（誤答診断ヒント付き）</h4>
+        <p style="font-size:12.5px; color:var(--slate); margin-bottom:8px;">現在の初期条件（<span id="l2-quiz-target">和牛 1/10,000</span>）について、自分の計算値を入力して確認しよう。</p>
+        <div class="input-row">
+          <div class="field-group">
+            <label for="l2-in-q">原因遺伝子 q（小数）</label>
+            <input id="l2-in-q" class="num-input" type="number" step="0.0001" placeholder="例: 0.01">
+          </div>
+          <div class="field-group">
+            <label for="l2-in-carrier">保因個体頻度（%）</label>
+            <input id="l2-in-carrier" class="num-input" type="number" step="0.01" placeholder="例: 2.0">
+          </div>
+          <button class="touch-btn btn-primary" style="margin-top:18px;" onclick="checkL2Work()">検算する</button>
+        </div>
+        <div id="l2-check-fb" style="margin-top:8px; font-size:13px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       LAB 3: 1ステップ追加の限界天秤
+       ========================================================= -->
+  <section id="lab-3" class="lab-grid panel-hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>限界天秤（1歩増やす得 vs 損）＆ 利益カーブ</span>
+        <span id="l3-step-badge" class="badge badge-teal">区間 2→3</span>
+      </div>
+
+      <div class="seg-row">
+        <button id="l3-scen-fert" class="touch-btn btn-active-teal" onclick="setL3Scenario('fert')">🌾 第10回：窒素施肥 (kg)</button>
+        <button id="l3-scen-pest" class="touch-btn" onclick="setL3Scenario('pest')">🍇 類題3：殺虫剤散布 (回)</button>
+      </div>
+
+      <div class="canvas-box">
+        <canvas id="canvas-lab3" width="680" height="420"></canvas>
+      </div>
+
+      <div class="metrics-grid cols-3">
+        <div class="metric-box">
+          <div class="metric-label">追加売上（限界収入）</div>
+          <div id="l3-m-rev" class="metric-val" style="color:var(--blue);">+100,000円</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">追加費用（農家＋外部）</div>
+          <div id="l3-m-cost" class="metric-val" style="color:var(--red);">-34,000円</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">この1歩の純増</div>
+          <div id="l3-m-net" class="metric-val" style="color:var(--teal);">+66,000円</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="l3-table"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>思考スイッチ：天秤を動かす</span>
+      </div>
+
+      <div class="callout" style="padding:10px 12px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:4px;">
+          <span>追加ステップの選択（前の段階 → 次の段階）</span>
+          <span id="l3-step-label">80 → 120 kg N/ha</span>
+        </div>
+        <div class="stepper-row">
+          <button class="touch-btn" onclick="stepL3Index(-1)" aria-label="1段階減らす">−</button>
+          <input id="l3-step-slider" type="range" min="1" max="5" step="1" value="3" oninput="setL3Index(this.value)">
+          <button class="touch-btn" onclick="stepL3Index(1)" aria-label="1段階増やす">+</button>
+        </div>
+      </div>
+
+      <div class="seg-row">
+        <button id="l3-ext-btn" class="touch-btn" onclick="toggleL3External()">🌍 外部費用（社会の目）を天秤に載せる：OFF</button>
+      </div>
+
+      <div id="l3-verdict-box" class="callout callout-teal">
+        <h4 id="l3-verdict-title">天秤の判定</h4>
+        <p id="l3-verdict-text"></p>
+      </div>
+
+      <div class="callout callout-amber">
+        <h4>💡 政策実験：個人の利益と社会の最適のズレをどう埋める？</h4>
+        <p id="l3-policy-desc" style="font-size:12.5px;">外部費用をONにすると、農家が最も儲かる点と社会が望む点が1段階ズレます。社会最適を選ぶと減る農家の利益を、環境補助金等でいくら補えば一致するでしょう？</p>
+        <div class="stepper-row" style="margin-top:6px;">
+          <button class="touch-btn" onclick="stepL3Subsidy(-5000)">−5千</button>
+          <input id="l3-sub-slider" type="range" min="0" max="50000" step="5000" value="0" oninput="setL3Subsidy(this.value)">
+          <button class="touch-btn" onclick="stepL3Subsidy(5000)">+5千</button>
+        </div>
+        <p id="l3-sub-status" style="margin:6px 0 0; font-size:12.5px; font-weight:700;"></p>
+      </div>
+
+      <div class="callout" style="font-size:12.5px;">
+        <strong>本番で間違えない 2大ポイント</strong>
+        <ul>
+          <li>① 単価の単位変換（例：1 t ＝ <strong>1,000 kg</strong>）を最初にメモする。</li>
+          <li>② 外部費用は「その回の合計値」ではなく、<strong>前の段階からの増分（差）</strong>を右皿に載せる。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  岡山大学農学部 推薦入試対策 ― 人間工学的 思考支援シミュレーター（全計算ロジック・グラフを単一HTML内でローカル実行）
+</footer>
+
+<script>
+// =========================================================
+// 共通：高DPI Canvas セットアップ＆タブ管理
+// =========================================================
+let currentLab = 1;
+
+function fitCanvas(canvas, logicalW, logicalH) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = logicalW * dpr;
+  canvas.height = logicalH * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: logicalW, h: logicalH };
+}
+
+function switchLab(num) {
+  currentLab = num;
+  [1, 2, 3].forEach(i => {
+    document.getElementById('lab-' + i).classList.toggle('panel-hidden', i !== num);
+    document.getElementById('tab-btn-' + i).classList.toggle('active', i === num);
+  });
+  if (num === 1) drawLab1();
+  if (num === 2) drawLab2();
+  if (num === 3) drawLab3();
+}
+
+window.addEventListener('resize', () => {
+  if (currentLab === 1) drawLab1();
+  if (currentLab === 2) drawLab2();
+  if (currentLab === 3) drawLab3();
+});
+
+// =========================================================
+// LAB 1: 対照実験ベンチ
+// =========================================================
+const L1_SCENARIOS = {
+  apple: {
+    name: '第8回：リンゴの褐変',
+    factorA: '食塩(1%)',
+    factorB: '水(酸素遮断)',
+    condLabel: '温度',
+    condGood: '25℃',
+    condBad: '5℃(冷蔵)',
+    yLabel: '褐変指数 (高いほど茶色)',
+    yMax: 0.8,
+    slotNames: ['区1 (基準)', '区2 (基準)', '区3 (追加)', '区4 (追加)'],
+    worldDesc: {
+      A: '【仮説の世界：食塩(A)だけが効く】水で酸素を遮ってもすぐ戻り、食塩がPPO酵素を妨げるため褐変が抑えられる世界。',
+      B: '【仮説の世界：水(B)の酸素遮断だけが効く】食塩の有無に関係なく、水に1分浸して酸素を遮っただけで同じように褐変が抑えられる世界。',
+      AB: '【仮説の世界：相乗効果】水だけでも少し抑えられるが、食塩＋水で初めて大きく褐変が抑えられる世界。'
+    }
+  },
+  rose: {
+    name: '類題1：切り花延命剤',
+    factorA: '抗菌成分',
+    factorB: 'ショ糖 (栄養)',
+    condLabel: '室温',
+    condGood: '22℃',
+    condBad: '10℃(低温)',
+    yLabel: '日持ち日数 (長いほど良好)',
+    yMax: 14,
+    slotNames: ['区1 (基準)', '区2 (基準)', '区3 (追加)', '区4 (追加)'],
+    worldDesc: {
+      A: '【仮説の世界：抗菌成分(A)だけが効く】ショ糖だけでは細菌が増えて延びず、抗菌成分で道管の詰まりを防ぐだけで5日延びる世界。',
+      B: '【仮説の世界：ショ糖(B)の栄養だけが効く】抗菌成分はほぼ関係なく、花びらへの糖補給だけで5日延びる世界。',
+      AB: '【仮説の世界：相乗効果】抗菌成分だけ・ショ糖だけでは+2日止まりだが、両方合わせると+5日に大きく延びる世界。'
+    }
+  }
+};
+
+let l1State = {
+  scenario: 'apple',
+  world: 'A', // 'A' | 'B' | 'AB'
+  animProgress: 1.0,
+  animId: null,
+  slots: [
+    { on: true, A: false, B: false, badCond: false }, // 無処理
+    { on: true, A: true, B: true, badCond: false },   // 両方処理
+    { on: false, A: false, B: true, badCond: false }, // Bのみ
+    { on: false, A: true, B: false, badCond: false }  // Aのみ
+  ]
+};
+
+function setL1Scenario(key) {
+  l1State.scenario = key;
+  document.getElementById('l1-scen-apple').className = key === 'apple' ? 'touch-btn btn-active-teal' : 'touch-btn';
+  document.getElementById('l1-scen-rose').className = key === 'rose' ? 'touch-btn btn-active-teal' : 'touch-btn';
+  document.getElementById('l1-world-desc').textContent = L1_SCENARIOS[key].worldDesc[l1State.world];
+  renderL1Slots();
+  drawLab1();
+}
+
+function setL1World(w) {
+  l1State.world = w;
+  ['A', 'B', 'AB'].forEach(k => {
+    document.getElementById('l1-w-' + k).className = k === w ? 'touch-btn btn-active-blue' : 'touch-btn';
+  });
+  document.getElementById('l1-world-desc').textContent = L1_SCENARIOS[l1State.scenario].worldDesc[w];
+  drawLab1();
+}
+
+function resetL1Slots() {
+  l1State.slots = [
+    { on: true, A: false, B: false, badCond: false },
+    { on: true, A: true, B: true, badCond: false },
+    { on: false, A: false, B: true, badCond: false },
+    { on: false, A: true, B: false, badCond: false }
+  ];
+  renderL1Slots();
+  drawLab1();
+}
+
+function toggleL1SlotField(idx, field) {
+  l1State.slots[idx][field] = !l1State.slots[idx][field];
+  renderL1Slots();
+  drawLab1();
+}
+
+function renderL1Slots() {
+  const sc = L1_SCENARIOS[l1State.scenario];
+  const wrap = document.getElementById('l1-slots-container');
+  wrap.innerHTML = '';
+  l1State.slots.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'slot-card' + (s.on ? ' active' : '');
+    div.innerHTML = `
+      <div class="slot-head">
+        <span>${sc.slotNames[i]}</span>
+        <button class="mini-btn ${s.on ? 'on' : ''}" style="flex:0 0 auto; min-height:38px; padding:4px 10px;" onclick="toggleL1SlotField(${i}, 'on')">
+          ${s.on ? '使用中 ON' : '未使用 OFF'}
+        </button>
+      </div>
+      <div class="mini-controls" style="${s.on ? '' : 'opacity:0.45; pointer-events:none;'}">
+        <button class="mini-btn ${s.A ? 'on' : ''}" onclick="toggleL1SlotField(${i}, 'A')">
+          ${sc.factorA}：${s.A ? 'あり' : 'なし'}
+        </button>
+        <button class="mini-btn ${s.B ? 'on' : ''}" onclick="toggleL1SlotField(${i}, 'B')">
+          ${sc.factorB}：${s.B ? 'あり' : 'なし'}
+        </button>
+        <button class="mini-btn ${s.badCond ? 'warn' : ''}" style="flex:1 1 100%;" onclick="toggleL1SlotField(${i}, 'badCond')">
+          ${sc.condLabel}：${s.badCond ? sc.condBad + '（条件ズレ！）' : sc.condGood + '（標準）'}
+        </button>
+      </div>
+    `;
+    wrap.appendChild(div);
+  });
+}
+
+function evalL1Value(slot, scenario, world) {
+  if (scenario === 'apple') {
+    // 値 = 褐変指数 (無処理=0.72, 抑えられると 0.35前後)
+    let val = 0.72;
+    if (world === 'A') {
+      if (slot.A) val = 0.34;
+    } else if (world === 'B') {
+      if (slot.B) val = 0.34;
+    } else {
+      if (slot.A && slot.B) val = 0.34;
+      else if (slot.A || slot.B) val = 0.56;
+    }
+    if (slot.badCond) val = Math.max(0.10, val - 0.28); // 低温なら何でも褐変が抑えられる交絡
+    return Number(val.toFixed(2));
+  } else {
+    // 日持ち日数 (無処理=5日, 最大=10日)
+    let days = 5.0;
+    if (world === 'A') {
+      if (slot.A) days = 10.0;
+    } else if (world === 'B') {
+      if (slot.B) days = 10.0;
+    } else {
+      if (slot.A && slot.B) days = 10.0;
+      else if (slot.A || slot.B) days = 7.0;
+    }
+    if (slot.badCond) days = Math.min(13.0, days + 3.0);
+    return Number(days.toFixed(1));
+  }
+}
+
+function runL1Experiment() {
+  if (l1State.animId) cancelAnimationFrame(l1State.animId);
+  l1State.animProgress = 0;
+  document.getElementById('l1-status-badge').textContent = '実験計測中...';
+  document.getElementById('l1-status-badge').className = 'badge badge-amber';
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / 700);
+    l1State.animProgress = t;
+    drawLab1();
+    if (t < 1) {
+      l1State.animId = requestAnimationFrame(step);
+    } else {
+      document.getElementById('l1-status-badge').textContent = '計測完了';
+      document.getElementById('l1-status-badge').className = 'badge badge-teal';
+    }
+  }
+  l1State.animId = requestAnimationFrame(step);
+}
+
+function judgeL1Design() {
+  const active = l1State.slots.filter(s => s.on);
+  const box = document.getElementById('l1-judge-box');
+  if (active.length < 2) {
+    box.className = 'callout callout-red';
+    box.innerHTML = '<h4>⚠️ 比較対象が足りません</h4><p>少なくとも2つ以上の実験区をONにして比べてみましょう。</p>';
+    return;
+  }
+  // 環境条件の不一致チェック（交絡）
+  const condSet = new Set(active.map(s => s.badCond));
+  if (condSet.size > 1) {
+    box.className = 'callout callout-amber';
+    box.innerHTML = '<h4>⚠️ 交絡アラート：環境条件がそろっていません！</h4><p>温度などの条件が区によって違うため、結果の差が「成分の違い」なのか「温度の違い」なのか切り分け不能です。まず全区の条件を同じにそろえましょう。</p>';
+    return;
+  }
+
+  // 別世界（A, B, AB）で同じ観測値配列になる世界があるか判定
+  const worlds = ['A', 'B', 'AB'];
+  const vectors = worlds.map(w => active.map(s => evalL1Value(s, l1State.scenario, w)).join(','));
+  const currentVec = vectors[worlds.indexOf(l1State.world)];
+  const indistinct = worlds.filter((w, idx) => vectors[idx] === currentVec);
+
+  if (indistinct.length > 1) {
+    const sc = L1_SCENARIOS[l1State.scenario];
+    const hasOnlyA = active.some(s => s.A && !s.B);
+    const hasOnlyB = active.some(s => !s.A && s.B);
+    let hint = '';
+    if (!hasOnlyB && !hasOnlyA) {
+      hint = `今の区だけでは「${sc.factorA}だけ効く世界」と「${sc.factorB}だけ効く世界」と「相乗効果」がすべて同じ結果になってしまいます！<strong>片方だけ抜いた単独区</strong>をONにしてみてください。`;
+    } else if (!hasOnlyA) {
+      hint = `「${sc.factorA}のみ区」がまだ無いため、完全な切り分けまであと一歩です。`;
+    } else if (!hasOnlyB) {
+      hint = `「${sc.factorB}のみ区」がまだ無いため、完全な切り分けまであと一歩です。`;
+    }
+    box.className = 'callout callout-amber';
+    box.innerHTML = `<h4>🤔 この設計だと、別世界でも同じ結果が出ます！</h4><p>${hint}</p>`;
+  } else {
+    box.className = 'callout callout-teal';
+    box.innerHTML = '<h4>✅ 切り分け成功！（全仮説を区別できる実験設計です）</h4><p>条件をそろえた上で単独区が加わったため、「Aだけ効く」「Bだけ効く」「相乗効果」の3通りの世界すべてで結果パターンが異なるようになりました。ステップ1の「仮説の世界」を切り替えて違いを確かめてみましょう！</p>';
+  }
+}
+
+function drawLab1() {
+  const canvas = document.getElementById('canvas-lab1');
+  if (!canvas) return;
+  const { ctx, w, h } = fitCanvas(canvas, 680, 390);
+  const sc = L1_SCENARIOS[l1State.scenario];
+  const prog = l1State.animProgress;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+
+  // Header strip
+  ctx.fillStyle = '#0F172A';
+  ctx.font = 'bold 14px system-ui, sans-serif';
+  ctx.fillText(`${sc.name}  |  仮説の世界：${l1State.world === 'A' ? sc.factorA + 'のみ' : l1State.world === 'B' ? sc.factorB + 'のみ' : '相乗効果'}`, 16, 26);
+
+  const activeSlots = l1State.slots.map((s, idx) => ({ ...s, idx })).filter(s => s.on);
+  if (activeSlots.length === 0) {
+    ctx.fillStyle = '#64748B';
+    ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText('右の実験台から1つ以上の区をONにしてください。', 180, 195);
+    return;
+  }
+
+  // Left: Visual specimens (top half), Right/Bottom: Bar comparison
+  const cardW = (w - 40 - (activeSlots.length - 1) * 12) / activeSlots.length;
+  activeSlots.forEach((s, i) => {
+    const x = 20 + i * (cardW + 12);
+    const y = 44;
+    const rawVal = evalL1Value(s, l1State.scenario, l1State.world);
+    const val = l1State.scenario === 'apple'
+      ? 0.05 + (rawVal - 0.05) * prog
+      : 1.0 + (rawVal - 1.0) * prog;
+
+    // Card frame
+    ctx.fillStyle = '#F8FAFC';
+    ctx.strokeStyle = s.badCond ? '#D97706' : '#CBD5E1';
+    ctx.lineWidth = s.badCond ? 2 : 1.2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, cardW, 165, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Title
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    const labelA = s.A ? 'Aあり' : 'Aなし';
+    const labelB = s.B ? 'Bあり' : 'Bなし';
+    ctx.fillText(`区${s.idx + 1}: ${labelA}・${labelB}`, x + cardW / 2, y + 20);
+    ctx.fillStyle = s.badCond ? '#B45309' : '#475569';
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillText(`${sc.condLabel}: ${s.badCond ? sc.condBad : sc.condGood}`, x + cardW / 2, y + 36);
+
+    // Specimen illustration
+    const cx = x + cardW / 2;
+    const cy = y + 95;
+    if (l1State.scenario === 'apple') {
+      // Apple slice color shifts from cream (#FEF3C7) to brown (#78350F)
+      const ratio = Math.min(1, val / 0.8);
+      const r = Math.round(254 - ratio * 120);
+      const g = Math.round(243 - ratio * 175);
+      const b = Math.round(199 - ratio * 165);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.strokeStyle = '#B91C1C';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText(`褐変 ${val.toFixed(2)}`, cx, y + 150);
+    } else {
+      // Vase + stem + flower
+      ctx.fillStyle = '#E0F2FE';
+      ctx.strokeStyle = '#0369A1';
+      ctx.lineWidth = 2;
+      ctx.fillRect(cx - 18, cy + 8, 36, 28);
+      ctx.strokeRect(cx - 18, cy + 8, 36, 28);
+      // Stem
+      ctx.strokeStyle = val >= 8.5 ? '#0D7C66' : '#65A30D';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 28);
+      ctx.lineTo(cx, cy - 22);
+      ctx.stroke();
+      // Flower bloom
+      const droop = val < 7 ? (7 - val) * 3 : 0;
+      ctx.fillStyle = val >= 8.5 ? '#E11D48' : '#FB7185';
+      ctx.beginPath();
+      ctx.arc(cx + droop, cy - 26 + droop * 0.6, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText(`${val.toFixed(1)} 日`, cx, y + 150);
+    }
+  });
+
+  // Bottom bar chart
+  const gx = 65, gy = 235, gw = w - 90, gh = 120;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#334155';
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.fillText(sc.yLabel, gx, gy - 8);
+
+  ctx.strokeStyle = '#94A3B8';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(gx, gy);
+  ctx.lineTo(gx, gy + gh);
+  ctx.lineTo(gx + gw, gy + gh);
+  ctx.stroke();
+
+  // Horizontal grid lines
+  for (let k = 0; k <= 4; k++) {
+    const yy = gy + gh - (gh * k) / 4;
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.beginPath();
+    ctx.moveTo(gx, yy);
+    ctx.lineTo(gx + gw, yy);
+    ctx.stroke();
+    ctx.fillStyle = '#64748B';
+    ctx.font = '10.5px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(((sc.yMax * k) / 4).toFixed(l1State.scenario === 'apple' ? 1 : 0), gx - 6, yy + 3);
+  }
+
+  const slotStep = gw / activeSlots.length;
+  activeSlots.forEach((s, i) => {
+    const rawVal = evalL1Value(s, l1State.scenario, l1State.world);
+    const val = l1State.scenario === 'apple'
+      ? 0.05 + (rawVal - 0.05) * prog
+      : 1.0 + (rawVal - 1.0) * prog;
+    const barH = Math.max(2, (val / sc.yMax) * gh);
+    const bx = gx + i * slotStep + slotStep * 0.25;
+    const bw = slotStep * 0.5;
+    const by = gy + gh - barH;
+    ctx.fillStyle = s.badCond ? '#D97706' : (s.A && s.B ? '#0D7C66' : s.A ? '#0369A1' : s.B ? '#0284C7' : '#64748B');
+    ctx.fillRect(bx, by, bw, barH);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 11.5px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(val.toFixed(l1State.scenario === 'apple' ? 2 : 1), bx + bw / 2, by - 5);
+    ctx.fillStyle = '#334155';
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillText(`区${s.idx + 1}`, bx + bw / 2, gy + gh + 16);
+  });
+  ctx.textAlign = 'left';
+}
+
+// =========================================================
+// LAB 2: 見えない保因者の海
+// =========================================================
+let l2State = {
+  scenario: 'wagyu', // 'wagyu' | 'dairy' | 'free'
+  q0: 0.01,
+  qNow: 0.01,
+  gen: 0,
+  scanOn: false,
+  history: [0.01],
+  dots: [] // 2500個の決定的ランダム配置
+};
+
+function initL2Dots() {
+  // 決定的な線形合同法で2500頭の座標(0..1)を生成
+  let seed = 20261205;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  }
+  l2State.dots = [];
+  for (let i = 0; i < 2500; i++) {
+    l2State.dots.push({ x: rand(), y: rand(), u: rand() });
+  }
+}
+
+function setL2Scenario(key) {
+  l2State.scenario = key;
+  ['wagyu', 'dairy', 'free'].forEach(k => {
+    document.getElementById('l2-scen-' + k).className = k === key ? 'touch-btn btn-active-teal' : 'touch-btn';
+  });
+  if (key === 'wagyu') l2State.q0 = 0.01;
+  else if (key === 'dairy') l2State.q0 = 0.02;
+  else l2State.q0 = parseFloat(document.getElementById('l2-q-slider').value);
+
+  document.getElementById('l2-q-slider').value = l2State.q0;
+  document.getElementById('l2-quiz-target').textContent =
+    key === 'wagyu' ? '和牛 (1/10,000)' : key === 'dairy' ? '乳牛 (1/2,500)' : `自由探索 (q=${l2State.q0.toFixed(3)})`;
+  resetL2Gen();
+}
+
+function toggleL2Scan() {
+  l2State.scanOn = !l2State.scanOn;
+  const btn = document.getElementById('l2-scan-btn');
+  btn.textContent = l2State.scanOn
+    ? '🧬 遺伝子スキャン（保因個体 Aa を可視化）：ON'
+    : '🧬 遺伝子スキャン（保因個体 Aa を可視化）：OFF';
+  btn.className = l2State.scanOn ? 'touch-btn btn-primary' : 'touch-btn btn-amber';
+  updateL2Metrics();
+  drawLab2();
+}
+
+function stepL2Q(delta) {
+  const slider = document.getElementById('l2-q-slider');
+  const next = Math.min(0.30, Math.max(0.005, parseFloat(slider.value) + delta));
+  slider.value = next.toFixed(3);
+  onL2Slider(next);
+}
+
+function onL2Slider(val) {
+  l2State.scenario = 'free';
+  ['wagyu', 'dairy', 'free'].forEach(k => {
+    document.getElementById('l2-scen-' + k).className = k === 'free' ? 'touch-btn btn-active-teal' : 'touch-btn';
+  });
+  l2State.q0 = parseFloat(val);
+  document.getElementById('l2-quiz-target').textContent = `自由探索 (q=${l2State.q0.toFixed(3)})`;
+  resetL2Gen();
+}
+
+function advanceL2Gen(steps) {
+  // 潜性致死/完全淘汰モデル: q_{t+1} = q_t / (1 + q_t)
+  for (let s = 0; s < steps; s++) {
+    l2State.gen += 1;
+    l2State.qNow = l2State.qNow / (1 + l2State.qNow);
+    l2State.history.push(l2State.qNow);
+  }
+  updateL2Metrics();
+  drawLab2();
+}
+
+function resetL2Gen() {
+  l2State.gen = 0;
+  l2State.qNow = l2State.q0;
+  l2State.history = [l2State.q0];
+  document.getElementById('l2-check-fb').innerHTML = '';
+  updateL2Metrics();
+  drawLab2();
+}
+
+function updateL2Metrics() {
+  const q = l2State.qNow;
+  const p = 1 - q;
+  const aa = q * q;
+  const carrier = 2 * p * q;
+  const ratio = carrier / aa;
+
+  document.getElementById('l2-gen-badge').textContent = `第 ${l2State.gen} 世代`;
+  document.getElementById('l2-q-label').textContent = `q = ${l2State.q0.toFixed(3)}`;
+  document.getElementById('l2-m-q').textContent = q.toFixed(4);
+  document.getElementById('l2-m-aa').textContent = (aa * 100).toFixed(3) + '%';
+
+  if (l2State.scanOn) {
+    document.getElementById('l2-m-aa2').textContent = (carrier * 100).toFixed(2) + '%';
+    document.getElementById('l2-m-ratio').textContent = `${Math.round(ratio)} 倍`;
+  } else {
+    document.getElementById('l2-m-aa2').textContent = '？（スキャンで表示）';
+    document.getElementById('l2-m-ratio').textContent = '？（スキャンで表示）';
+  }
+
+  const msg = document.getElementById('l2-cull-msg');
+  if (l2State.gen === 0) {
+    msg.textContent = `初期集団：発症個体 aa はわずか ${(aa * 100).toFixed(3)}%。「+1世代」を押して aa を除いてみましょう。`;
+  } else {
+    const remainPct = (q / l2State.q0 * 100).toFixed(1);
+    msg.textContent = `第${l2State.gen}世代：aaを毎回100%除いても、原因遺伝子 q はまだ初期の ${remainPct}%（${q.toFixed(4)}）残っています！`;
+  }
+}
+
+function checkL2Work() {
+  const inQ = parseFloat(document.getElementById('l2-in-q').value);
+  const inC = parseFloat(document.getElementById('l2-in-carrier').value);
+  const fb = document.getElementById('l2-check-fb');
+  const targetQ = l2State.q0;
+  const targetP = 1 - targetQ;
+  const targetC = 2 * targetP * targetQ * 100;
+
+  if (isNaN(inQ) || isNaN(inC)) {
+    fb.innerHTML = '<span style="color:var(--amber); font-weight:700;">q と保因個体頻度（%）の両方に数値を入力してから「検算する」を押してください。</span>';
+    return;
+  }
+
+  let msgs = [];
+  // q 判定
+  if (Math.abs(inQ - targetQ) <= 0.002) {
+    msgs.push(`✅ 遺伝子頻度 q ＝ ${targetQ} は正解です！`);
+  } else if (Math.abs(inQ - targetQ * targetQ) <= 0.0005) {
+    msgs.push(`⚠️ 入力された ${inQ} は発症頻度（面積 q²）そのままの値です。1辺の長さ q を求めるには <strong>平方根（√）</strong> をとってみましょう。`);
+  } else {
+    msgs.push(`⚠️ q の値がずれています。発症頻度 q² ＝ ${ (targetQ * targetQ).toFixed(4) } から平方根をとって q を求めてみましょう。`);
+  }
+
+  // 2pq 判定
+  if (Math.abs(inC - targetC) <= 0.15) {
+    msgs.push(`✅ 保因個体頻度 2pq ≒ ${targetC.toFixed(1)}% は正解です！`);
+  } else if (Math.abs(inC - (targetP * targetQ * 100)) <= 0.15) {
+    msgs.push(`⚠️ <strong>2を掛け忘れています（pq の値になっています）</strong>！パネット面積図のオレンジ色の領域は <strong>Aa と aA の2区画</strong> あることを確認しましょう。`);
+  } else if (Math.abs(inC - 2 * targetP * targetQ) <= 0.003) {
+    msgs.push(`⚠️ 数値は合っていますが、小数のままになっています。「%（百分率）」にするため <strong>×100</strong> しましょう！`);
+  } else {
+    msgs.push(`⚠️ 保因個体（Aa）は p＝1−q を出したあと、<strong>2 × p × q × 100（%）</strong> で計算します。`);
+  }
+
+  fb.innerHTML = msgs.map(m => `<div>${m}</div>`).join('');
+}
+
+function drawLab2() {
+  const canvas = document.getElementById('canvas-lab2');
+  if (!canvas) return;
+  const { ctx, w, h } = fitCanvas(canvas, 680, 420);
+  const q = l2State.qNow;
+  const p = 1 - q;
+  const aaProb = q * q;
+  const carrierProb = 2 * p * q;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+
+  // Left: 2,500-head Population Map
+  const mapX = 18, mapY = 34, mapW = 340, mapH = 250;
+  ctx.fillStyle = '#0F172A';
+  ctx.font = 'bold 13px system-ui, sans-serif';
+  ctx.fillText(`集団の可視化（2,500頭スケール｜第${l2State.gen}世代）`, mapX, 22);
+
+  ctx.fillStyle = '#F8FAFC';
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(mapX, mapY, mapW, mapH);
+  ctx.strokeRect(mapX, mapY, mapW, mapH);
+
+  // Draw dots
+  let countAA = 0, countAa = 0, countaa = 0;
+  l2State.dots.forEach(d => {
+    const px = mapX + 8 + d.x * (mapW - 16);
+    const py = mapY + 8 + d.y * (mapH - 16);
+    if (d.u < aaProb) {
+      countaa++;
+      ctx.fillStyle = '#DC2626'; // 発症 aa
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (d.u < aaProb + carrierProb) {
+      countAa++;
+      if (l2State.scanOn) {
+        ctx.fillStyle = '#F59E0B'; // 保因 Aa
+        ctx.beginPath();
+        ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#CBD5E1'; // 肉眼では正常と同じ
+        ctx.fillRect(px - 1, py - 1, 2, 2);
+      }
+    } else {
+      countAA++;
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillRect(px - 1, py - 1, 2, 2);
+    }
+  });
+
+  // Legend below map
+  ctx.font = '11.5px system-ui, sans-serif';
+  ctx.fillStyle = '#DC2626';
+  ctx.fillText(`● 発症(aa): 約${Math.max(0, Math.round(2500 * aaProb))}頭/2500頭`, mapX, mapY + mapH + 16);
+  ctx.fillStyle = l2State.scanOn ? '#B45309' : '#64748B';
+  ctx.fillText(
+    l2State.scanOn
+      ? `● 保因(Aa): 約${Math.round(2500 * carrierProb)}頭（見えている赤点の約${Math.round(carrierProb / aaProb)}倍!）`
+      : '□ 肉眼では正常と区別不能（右の遺伝子スキャンで正体を可視化）',
+    mapX, mapY + mapH + 32
+  );
+
+  // Right: Punnett Square Area Diagram (exaggerate small q slightly visually while keeping exact labels)
+  const sqX = 395, sqY = 48, sqSize = 235;
+  ctx.fillStyle = '#0F172A';
+  ctx.font = 'bold 13px system-ui, sans-serif';
+  ctx.fillText('パネット面積図（p + q = 1 の正方形）', sqX, 22);
+
+  // Visual q split (at least 18% width so labels remain legible even when q=0.01)
+  const visQ = Math.max(0.18, Math.min(0.45, q * 2.2));
+  const visP = 1 - visQ;
+  const pW = sqSize * visP;
+  const qW = sqSize * visQ;
+
+  // AA (p^2)
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(sqX, sqY, pW, pW);
+  ctx.strokeStyle = '#64748B';
+  ctx.strokeRect(sqX, sqY, pW, pW);
+  // Aa (pq) top-right
+  ctx.fillStyle = l2State.scanOn ? '#FDE68A' : '#E2E8F0';
+  ctx.fillRect(sqX + pW, sqY, qW, pW);
+  ctx.strokeRect(sqX + pW, sqY, qW, pW);
+  // aA (pq) bottom-left
+  ctx.fillStyle = l2State.scanOn ? '#FDE68A' : '#E2E8F0';
+  ctx.fillRect(sqX, sqY + pW, pW, qW);
+  ctx.strokeRect(sqX, sqY + pW, pW, qW);
+  // aa (q^2) bottom-right
+  ctx.fillStyle = '#FCA5A5';
+  ctx.fillRect(sqX + pW, sqY + pW, qW, qW);
+  ctx.strokeRect(sqX + pW, sqY + pW, qW, qW);
+
+  // Axis labels
+  ctx.fillStyle = '#0F172A';
+  ctx.font = 'bold 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`A (p=${p.toFixed(4)})`, sqX + pW / 2, sqY - 6);
+  ctx.fillText(`a (q=${q.toFixed(4)})`, sqX + pW + qW / 2, sqY - 6);
+
+  ctx.fillText(`AA (p²)`, sqX + pW / 2, sqY + pW / 2 - 4);
+  ctx.font = '11px system-ui, sans-serif';
+  ctx.fillText(`${(p * p * 100).toFixed(2)}%`, sqX + pW / 2, sqY + pW / 2 + 12);
+
+  ctx.fillStyle = '#92400E';
+  ctx.font = 'bold 11px system-ui, sans-serif';
+  ctx.fillText('Aa', sqX + pW + qW / 2, sqY + pW / 2 - 4);
+  ctx.fillText('pq', sqX + pW + qW / 2, sqY + pW / 2 + 10);
+
+  ctx.fillText('aA (pq)', sqX + pW / 2, sqY + pW + qW / 2 + 4);
+
+  ctx.fillStyle = '#991B1B';
+  ctx.fillText('aa', sqX + pW + qW / 2, sqY + pW + qW / 2 - 2);
+  ctx.font = '10px system-ui, sans-serif';
+  ctx.fillText('q²', sqX + pW + qW / 2, sqY + pW + qW / 2 + 11);
+
+  // Bottom: Generation decay curve (0..10 gens)
+  const cx = 55, cy = 354, cw = w - 85, ch = 48;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0F172A';
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.fillText('発症個体(aa)だけを淘汰したときの遺伝子頻度 q の推移', cx, cy - 8);
+
+  ctx.strokeStyle = '#94A3B8';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx, cy + ch);
+  ctx.lineTo(cx + cw, cy + ch);
+  ctx.stroke();
+
+  const maxGen = Math.max(10, l2State.gen);
+  ctx.strokeStyle = '#0369A1';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  l2State.history.forEach((val, gIdx) => {
+    const px = cx + (gIdx / maxGen) * cw;
+    const py = cy + ch - (val / l2State.q0) * (ch - 8);
+    if (gIdx === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+
+  l2State.history.forEach((val, gIdx) => {
+    const px = cx + (gIdx / maxGen) * cw;
+    const py = cy + ch - (val / l2State.q0) * (ch - 8);
+    ctx.fillStyle = gIdx === l2State.gen ? '#DC2626' : '#0369A1';
+    ctx.beginPath();
+    ctx.arc(px, py, gIdx === l2State.gen ? 4.5 : 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.fillStyle = '#64748B';
+  ctx.font = '10.5px system-ui, sans-serif';
+  ctx.fillText('0世代', cx, cy + ch + 14);
+  ctx.textAlign = 'right';
+  ctx.fillText(`第${maxGen}世代`, cx + cw, cy + ch + 14);
+  ctx.textAlign = 'left';
+}
+
+// =========================================================
+// LAB 3: 1ステップ追加の限界天秤
+// =========================================================
+const L3_SCENARIOS = {
+  fert: {
+    name: '第10回：水田の窒素施肥',
+    unit: 'kg',
+    xLabels: ['0', '40', '80', '120', '160', '200'],
+    yields: [4.0, 5.6, 6.6, 7.1, 7.3, 7.3], // t/ha
+    extMeasure: [5, 7, 10, 16, 28, 45],     // 溶脱量 kg/ha
+    extUnitName: '溶脱量',
+    extUnit: 'kg',
+    pricePerT: 200000,   // 200円/kg = 200,000円/t
+    stepCost: 16000,     // 40kg * 400円 = 16,000円
+    extUnitPrice: 3000,  // 3,000円/kg
+    optimalFarmerIdx: 4, // 160kg
+    optimalSocialIdx: 3, // 120kg
+    policyGap: 24000     // 40,000 - 16,000 = 24,000円（120->160の農家純増）
+  },
+  pest: {
+    name: '類題3：果樹園の殺虫剤散布',
+    unit: '回',
+    xLabels: ['0', '1', '2', '3', '4', '5'],
+    yields: [2.0, 3.2, 4.0, 4.4, 4.6, 4.7], // t/ha
+    extMeasure: [0, 2, 5, 9, 15, 24],       // 環境負荷ポイント
+    extUnitName: '負荷',
+    extUnit: 'pt',
+    pricePerT: 500000,   // 500円/kg = 500,000円/t
+    stepCost: 80000,     // 80,000円/回
+    extUnitPrice: 15000, // 15,000円/pt
+    optimalFarmerIdx: 4, // 4回
+    optimalSocialIdx: 3, // 3回
+    policyGap: 20000     // 100,000 - 80,000 = 20,000円（3->4の農家純増）
+  }
+};
+
+let l3State = {
+  scenario: 'fert',
+  stepIdx: 3,     // 1..5 (prev=stepIdx-1 -> curr=stepIdx)
+  extOn: false,
+  subsidy: 0      // 社会最適ステップ以下を選んだ場合の補償額 / 上乗せ
+};
+
+function setL3Scenario(key) {
+  l3State.scenario = key;
+  document.getElementById('l3-scen-fert').className = key === 'fert' ? 'touch-btn btn-active-teal' : 'touch-btn';
+  document.getElementById('l3-scen-pest').className = key === 'pest' ? 'touch-btn btn-active-teal' : 'touch-btn';
+  l3State.subsidy = 0;
+  document.getElementById('l3-sub-slider').value = 0;
+  updateL3UI();
+}
+
+function stepL3Index(delta) {
+  const next = Math.min(5, Math.max(1, l3State.stepIdx + delta));
+  document.getElementById('l3-step-slider').value = next;
+  setL3Index(next);
+}
+
+function setL3Index(val) {
+  l3State.stepIdx = parseInt(val, 10);
+  updateL3UI();
+}
+
+function toggleL3External() {
+  l3State.extOn = !l3State.extOn;
+  const btn = document.getElementById('l3-ext-btn');
+  btn.textContent = l3State.extOn
+    ? '🌍 外部費用（社会の目）を天秤に載せる：ON'
+    : '🌍 外部費用（社会の目）を天秤に載せる：OFF';
+  btn.className = l3State.extOn ? 'touch-btn btn-danger' : 'touch-btn';
+  updateL3UI();
+}
+
+function stepL3Subsidy(delta) {
+  const next = Math.min(50000, Math.max(0, l3State.subsidy + delta));
+  document.getElementById('l3-sub-slider').value = next;
+  setL3Subsidy(next);
+}
+
+function setL3Subsidy(val) {
+  l3State.subsidy = parseInt(val, 10);
+  updateL3UI();
+}
+
+function calcL3Step(sc, idx, extOn, subsidy) {
+  const dy = Number((sc.yields[idx] - sc.yields[idx - 1]).toFixed(2));
+  const dRev = Math.round(dy * sc.pricePerT);
+  const dFarmCost = sc.stepCost;
+  const dExtUnits = sc.extMeasure[idx] - sc.extMeasure[idx - 1];
+  const dExtCost = extOn ? dExtUnits * sc.extUnitPrice : 0;
+  // 補助金は最適点(idx=3)以下に抑えた場合にもらえるので、idx=4へ進めると「補助金を失う機会費用」として右皿に乗る
+  const oppCost = (idx > sc.optimalSocialIdx) ? subsidy : 0;
+  const totalRightCost = dFarmCost + dExtCost + oppCost;
+  const net = dRev - totalRightCost;
+  return { dy, dRev, dFarmCost, dExtUnits, dExtCost, oppCost, totalRightCost, net };
+}
+
+function updateL3UI() {
+  const sc = L3_SCENARIOS[l3State.scenario];
+  const idx = l3State.stepIdx;
+  const res = calcL3Step(sc, idx, l3State.extOn, l3State.subsidy);
+
+  document.getElementById('l3-step-badge').textContent = `区間 ${sc.xLabels[idx - 1]}→${sc.xLabels[idx]}${sc.unit}`;
+  document.getElementById('l3-step-label').textContent = `${sc.xLabels[idx - 1]} → ${sc.xLabels[idx]} ${sc.unit}`;
+  document.getElementById('l3-m-rev').textContent = `+${res.dRev.toLocaleString()}円`;
+  document.getElementById('l3-m-cost').textContent = `-${res.totalRightCost.toLocaleString()}円`;
+  const netEl = document.getElementById('l3-m-net');
+  netEl.textContent = `${res.net >= 0 ? '+' : ''}${res.net.toLocaleString()}円`;
+  netEl.style.color = res.net >= 0 ? 'var(--teal)' : 'var(--red)';
+
+  const vBox = document.getElementById('l3-verdict-box');
+  const vTitle = document.getElementById('l3-verdict-title');
+  const vText = document.getElementById('l3-verdict-text');
+  if (res.net > 0) {
+    vBox.className = 'callout callout-teal';
+    vTitle.textContent = '⚖️ 左皿（追加売上）が重い → この1歩は「増やすほど得！」';
+    vText.textContent = `${sc.xLabels[idx - 1]}→${sc.xLabels[idx]}${sc.unit}にすると、純利益が +${res.net.toLocaleString()}円 増えます。`;
+  } else if (res.net < 0) {
+    vBox.className = 'callout callout-red';
+    vTitle.textContent = '⚖️ 右皿（追加費用）が重い → ここは「やりすぎ（赤字）！」';
+    vText.textContent = `${sc.xLabels[idx - 1]}→${sc.xLabels[idx]}${sc.unit}にすると ${res.net.toLocaleString()}円 の損になるため、手前の ${sc.xLabels[idx - 1]}${sc.unit} で止めるべきです。`;
+  } else {
+    vBox.className = 'callout callout-amber';
+    vTitle.textContent = '⚖️ 左右がつり合い（損益ゼロ）';
+    vText.textContent = '追加売上と追加費用がちょうど等しくなりました。';
+  }
+
+  // Policy status
+  const reqSub = sc.scenario === 'fert' ? 24000 : 20000;
+  const subEl = document.getElementById('l3-sub-status');
+  if (l3State.subsidy === 0) {
+    subEl.textContent = `現在の環境保全補助金：0円（${sc.xLabels[sc.optimalSocialIdx]}${sc.unit}で止めると農家は ${reqSub.toLocaleString()}円 分だけ減収）`;
+    subEl.style.color = '#78350F';
+  } else if (l3State.subsidy < reqSub) {
+    subEl.textContent = `現在の補助金：${l3State.subsidy.toLocaleString()}円（まだ ${ (reqSub - l3State.subsidy).toLocaleString() }円足りず、農家は${sc.xLabels[sc.optimalFarmerIdx]}${sc.unit}を選びたくなります）`;
+    subEl.style.color = '#B45309';
+  } else {
+    subEl.textContent = `✅ 補助金 ${l3State.subsidy.toLocaleString()}円：${sc.xLabels[sc.optimalSocialIdx]}→${sc.xLabels[sc.optimalFarmerIdx]}${sc.unit}への農家損益が逆転し、農家と社会の最適点が一致しました！`;
+    subEl.style.color = '#065F46';
+  }
+
+  // Update table
+  const tbl = document.getElementById('l3-table');
+  let html = `<tr><th>投入</th><th>収量(t)</th><th>農家総利益(円)</th><th>${sc.extUnitName}(${sc.extUnit})</th><th>社会純利益(円)</th></tr>`;
+  for (let i = 0; i <= 5; i++) {
+    const rev = sc.yields[i] * sc.pricePerT;
+    const farmCost = i * sc.stepCost;
+    const subBonus = i <= sc.optimalSocialIdx ? l3State.subsidy : 0;
+    const farmProf = rev - farmCost + subBonus;
+    const extCost = sc.extMeasure[i] * sc.extUnitPrice;
+    const socProf = rev - farmCost - extCost;
+    const cls = (i === idx || i === idx - 1) ? 'row-selected' : '';
+    html += `<tr class="${cls}">
+      <td>${sc.xLabels[i]}${sc.unit}</td>
+      <td>${sc.yields[i].toFixed(1)}</td>
+      <td>${farmProf.toLocaleString()}</td>
+      <td>${sc.extMeasure[i]}</td>
+      <td>${socProf.toLocaleString()}</td>
+    </tr>`;
+  }
+  tbl.innerHTML = html;
+  drawLab3();
+}
+
+function drawLab3() {
+  const canvas = document.getElementById('canvas-lab3');
+  if (!canvas) return;
+  const { ctx, w, h } = fitCanvas(canvas, 680, 420);
+  const sc = L3_SCENARIOS[l3State.scenario];
+  const idx = l3State.stepIdx;
+  const res = calcL3Step(sc, idx, l3State.extOn, l3State.subsidy);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+
+  // Top half: Marginal Balance Scale
+  ctx.fillStyle = '#0F172A';
+  ctx.font = 'bold 13.5px system-ui, sans-serif';
+  ctx.fillText(`限界天秤：${sc.xLabels[idx - 1]} → ${sc.xLabels[idx]} ${sc.unit} へ「1歩だけ」増やすと？`, 16, 24);
+
+  const pivX = w / 2, pivY = 120;
+  // Base stand
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.moveTo(pivX - 24, pivY + 88);
+  ctx.lineTo(pivX + 24, pivY + 88);
+  ctx.lineTo(pivX + 6, pivY);
+  ctx.lineTo(pivX - 6, pivY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Tilt angle based on net
+  const maxRef = sc.scenario === 'fert' ? 100000 : 250000;
+  const norm = Math.max(-1, Math.min(1, -res.net / maxRef)); // net>0 => left heavier => tilt left down (negative angle)
+  const angle = norm * 0.16;
+  const armLen = 190;
+  const lx = pivX - Math.cos(angle) * armLen;
+  const ly = pivY - Math.sin(angle) * armLen;
+  const rx = pivX + Math.cos(angle) * armLen;
+  const ry = pivY + Math.sin(angle) * armLen;
+
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(lx, ly);
+  ctx.lineTo(rx, ry);
+  ctx.stroke();
+
+  ctx.fillStyle = '#0F172A';
+  ctx.beginPath();
+  ctx.arc(pivX, pivY, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Left pan (Revenue)
+  function drawPan(px, py, title, blocks) {
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px - 52, py + 44);
+    ctx.moveTo(px, py);
+    ctx.lineTo(px + 52, py + 44);
+    ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(px - 62, py + 44, 124, 6);
+
+    let curY = py + 44;
+    blocks.forEach(b => {
+      if (b.h <= 0) return;
+      curY -= b.h;
+      ctx.fillStyle = b.color;
+      ctx.fillRect(px - 54, curY, 108, b.h - 1);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 10.5px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.label, px, curY + b.h / 2 + 4);
+    });
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 11.5px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, px, py + 66);
+  }
+
+  const scaleH = sc.scenario === 'fert' ? 1 / 4500 : 1 / 12000;
+  const revH = Math.max(20, Math.min(64, res.dRev * scaleH));
+  drawPan(lx, ly, `＋売上増 ${res.dRev.toLocaleString()}円`, [
+    { h: revH, color: '#0369A1', label: `増収 +${res.dy}t` }
+  ]);
+
+  const farmH = Math.max(18, Math.min(40, res.dFarmCost * scaleH));
+  const extH = l3State.extOn ? Math.max(18, Math.min(54, res.dExtCost * scaleH)) : 0;
+  const subH = res.oppCost > 0 ? Math.max(16, Math.min(34, res.oppCost * scaleH)) : 0;
+  const rBlocks = [{ h: farmH, color: '#475569', label: `資材費 ${res.dFarmCost.toLocaleString()}` }];
+  if (l3State.extOn) rBlocks.push({ h: extH, color: '#B91C1C', label: `外部費 +${res.dExtUnits}${sc.extUnit}` });
+  if (res.oppCost > 0) rBlocks.push({ h: subH, color: '#D97706', label: `補助喪失 ${res.oppCost.toLocaleString()}` });
+  drawPan(rx, ry, `−費用増 ${res.totalRightCost.toLocaleString()}円`, rBlocks);
+
+  // Bottom half: Profit curves
+  ctx.textAlign = 'left';
+  const gx = 68, gy = 250, gw = w - 100, gh = 135;
+  ctx.fillStyle = '#0F172A';
+  ctx.font = 'bold 12.5px system-ui, sans-serif';
+  ctx.fillText('総利益カーブ（青い山＝農家利益 ／ 赤い破線の山＝社会純利益）', gx, gy - 12);
+
+  const farmArr = sc.yields.map((y, i) => y * sc.pricePerT - i * sc.stepCost + (i <= sc.optimalSocialIdx ? l3State.subsidy : 0));
+  const socArr = sc.yields.map((y, i) => y * sc.pricePerT - i * sc.stepCost - sc.extMeasure[i] * sc.extUnitPrice);
+  const allVals = farmArr.concat(socArr);
+  const minV = Math.min(...allVals) * 0.9;
+  const maxV = Math.max(...allVals) * 1.05;
+
+  ctx.strokeStyle = '#94A3B8';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(gx, gy);
+  ctx.lineTo(gx, gy + gh);
+  ctx.lineTo(gx + gw, gy + gh);
+  ctx.stroke();
+
+  function yPos(v) {
+    return gy + gh - ((v - minV) / (maxV - minV)) * (gh - 12);
+  }
+  function xPos(i) {
+    return gx + 18 + (i / 5) * (gw - 36);
+  }
+
+  // Highlight selected interval
+  const x1 = xPos(idx - 1), x2 = xPos(idx);
+  ctx.fillStyle = res.net >= 0 ? 'rgba(13, 124, 102, 0.12)' : 'rgba(185, 28, 28, 0.12)';
+  ctx.fillRect(x1, gy, x2 - x1, gh);
+
+  // Grid & x labels
+  for (let i = 0; i <= 5; i++) {
+    const px = xPos(i);
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.beginPath();
+    ctx.moveTo(px, gy);
+    ctx.lineTo(px, gy + gh);
+    ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(sc.xLabels[i] + sc.unit, px, gy + gh + 16);
+  }
+
+  // Farmer curve
+  ctx.strokeStyle = '#0369A1';
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  farmArr.forEach((v, i) => {
+    const px = xPos(i), py = yPos(v);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  farmArr.forEach((v, i) => {
+    ctx.fillStyle = '#0369A1';
+    ctx.beginPath();
+    ctx.arc(xPos(i), yPos(v), 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Social curve when extOn
+  if (l3State.extOn) {
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = '#B91C1C';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    socArr.forEach((v, i) => {
+      const px = xPos(i), py = yPos(v);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+    socArr.forEach((v, i) => {
+      ctx.fillStyle = '#B91C1C';
+      ctx.beginPath();
+      ctx.arc(xPos(i), yPos(v), 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // Peak annotations
+  const farmMaxI = farmArr.indexOf(Math.max(...farmArr));
+  ctx.fillStyle = '#0369A1';
+  ctx.font = 'bold 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`農家最大(${sc.xLabels[farmMaxI]})`, xPos(farmMaxI), yPos(farmArr[farmMaxI]) - 9);
+
+  if (l3State.extOn) {
+    const socMaxI = socArr.indexOf(Math.max(...socArr));
+    ctx.fillStyle = '#B91C1C';
+    ctx.fillText(`社会最適(${sc.xLabels[socMaxI]})`, xPos(socMaxI), yPos(socArr[socMaxI]) + 16);
+  }
+  ctx.textAlign = 'left';
+}
+
+// 初期描画
+renderL1Slots();
+initL2Dots();
+updateL2Metrics();
+updateL3UI();
+drawLab1();
+</script>
+</body>
+</html>
